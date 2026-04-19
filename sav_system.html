@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAV SYSTEM</title>
+<script>
+// Variables de secours — écrasées par data.js ou l'API
+var demandes=[];var stock=[];var appro=[];var installations=[];var evenements=[];var techniciens=[];var atelier=[];
+</script>
+<script src="data.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090f;--bg2:#0e1118;--bg3:#141820;--bg4:#1c2230;
+  --bdr:#1f2a3a;--bdr2:#283548;
+  --blue:#4f8ef7;--cyan:#22d3ee;--green:#34d399;
+  --yellow:#fbbf24;--red:#f87171;--orange:#fb923c;
+  --purple:#a78bfa;--pink:#f472b6;--teal:#2dd4bf;
+  --text:#dde4f0;--dim:#4a5a72;
+  --mono:'DM Mono',monospace;--sans:'Syne',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+.sidebar{position:fixed;top:0;left:0;width:214px;height:100vh;background:var(--bg2);border-right:1px solid var(--bdr);display:flex;flex-direction:column;z-index:100;overflow-y:auto}
+.logo{padding:20px 16px 14px;border-bottom:1px solid var(--bdr);flex-shrink:0}
+.logo h1{font-size:14px;font-weight:800;color:#fff;letter-spacing:.04em}
+.logo p{font-size:9px;color:var(--dim);font-family:var(--mono);margin-top:2px}
+.nav{padding:8px 0;flex:1}
+.ng{padding:12px 16px 3px;font-size:9px;font-family:var(--mono);letter-spacing:.15em;color:var(--dim);text-transform:uppercase}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:12.5px;font-weight:600;color:var(--dim);cursor:pointer;border-left:2px solid transparent;transition:all .15s;white-space:nowrap}
+.ni:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.ni.on{color:var(--blue);background:rgba(79,142,247,.08);border-left-color:var(--blue)}
+.ni.ins.on{color:var(--teal);background:rgba(45,212,191,.07);border-left-color:var(--teal)}
+.ni.evt.on{color:var(--purple);background:rgba(167,139,250,.07);border-left-color:var(--purple)}
+.ni.stk.on{color:var(--orange);background:rgba(251,146,60,.07);border-left-color:var(--orange)}
+.ni.app.on{color:var(--yellow);background:rgba(251,191,36,.07);border-left-color:var(--yellow)}
+.ni .ic{font-size:13px;width:15px;text-align:center}
+.nb{margin-left:auto;border-radius:8px;padding:1px 6px;font-size:9px;font-family:var(--mono);color:#fff;background:var(--red)}
+.nb.g{background:var(--green);color:#000}
+.nb.y{background:var(--yellow);color:#000}
+.nb.p{background:var(--purple)}
+.nb.o{background:var(--orange)}
+.sb{padding:12px 16px;border-top:1px solid var(--bdr)}
+.clk{font-family:var(--mono);font-size:13px;color:var(--cyan);text-align:center}
+.live{display:flex;align-items:center;justify-content:center;gap:5px;font-size:10px;color:var(--green);margin-top:3px}
+.ld{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pu 1.5s infinite}
+@keyframes pu{0%,100%{opacity:1}50%{opacity:.2}}
+.main{margin-left:214px;min-height:100vh}
+.topbar{height:52px;background:var(--bg2);border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:50}
+.tbt{font-size:14px;font-weight:700;color:#fff}
+.content{padding:20px}
+.page{display:none}.page.on{display:block}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:20px}
+.kpi{background:var(--bg3);border:1px solid var(--bdr);border-radius:10px;padding:15px;position:relative;overflow:hidden;transition:transform .2s;cursor:pointer}
+.kpi:hover{transform:translateY(-2px)}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.kpi.bl::after{background:var(--blue)}.kpi.re::after{background:var(--red)}.kpi.ye::after{background:var(--yellow)}.kpi.or::after{background:var(--orange)}.kpi.gr::after{background:var(--green)}.kpi.te::after{background:var(--teal)}.kpi.pu::after{background:var(--purple)}.kpi.pi::after{background:var(--pink)}
+.kl{font-size:9px;font-family:var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase;margin-bottom:7px}
+.kv{font-size:28px;font-weight:800;font-family:var(--mono)}
+.kpi.bl .kv{color:var(--blue)}.kpi.re .kv{color:var(--red)}.kpi.ye .kv{color:var(--yellow)}.kpi.or .kv{color:var(--orange)}.kpi.gr .kv{color:var(--green)}.kpi.te .kv{color:var(--teal)}.kpi.pu .kv{color:var(--purple)}.kpi.pi .kv{color:var(--pink)}
+.ki{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:22px;opacity:.1}
+.ks{font-size:10px;color:var(--dim);margin-top:3px}
+/* PANEL */
+.panel{background:var(--bg3);border:1px solid var(--bdr);border-radius:10px;margin-bottom:16px;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;background:var(--bg4);border-bottom:1px solid var(--bdr)}
+.pt{font-size:12px;font-weight:700;color:#fff;display:flex;align-items:center;gap:7px}
+.pb{padding:15px}
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:var(--bg4)}
+th{padding:8px 12px;text-align:left;font-size:9px;font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
+tbody tr{border-top:1px solid var(--bdr);transition:background .1s}
+tbody tr:hover{background:rgba(79,142,247,.03)}
+td{padding:9px 12px;vertical-align:middle}
+/* BADGES */
+.b{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:500;white-space:nowrap}
+.b-bl{background:rgba(79,142,247,.12);color:var(--blue);border:1px solid rgba(79,142,247,.25)}
+.b-cy{background:rgba(34,211,238,.1);color:var(--cyan);border:1px solid rgba(34,211,238,.2)}
+.b-gr{background:rgba(52,211,153,.1);color:var(--green);border:1px solid rgba(52,211,153,.2)}
+.b-ye{background:rgba(251,191,36,.1);color:var(--yellow);border:1px solid rgba(251,191,36,.2)}
+.b-re{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.25)}
+.b-or{background:rgba(251,146,60,.1);color:var(--orange);border:1px solid rgba(251,146,60,.2)}
+.b-pu{background:rgba(167,139,250,.1);color:var(--purple);border:1px solid rgba(167,139,250,.2)}
+.b-te{background:rgba(45,212,191,.1);color:var(--teal);border:1px solid rgba(45,212,191,.2)}
+.b-pi{background:rgba(244,114,182,.1);color:var(--pink);border:1px solid rgba(244,114,182,.2)}
+.b-dim{background:rgba(74,90,114,.12);color:var(--dim);border:1px solid rgba(74,90,114,.2)}
+/* SELECT */
+.ss{background:var(--bg4);border:1px solid var(--bdr);border-radius:6px;padding:4px 8px;font-size:11px;font-family:var(--sans);color:var(--text);cursor:pointer;outline:none;min-width:125px;transition:border-color .2s}
+.ss:focus{border-color:var(--blue)}
+/* TOOLBAR */
+.tb{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.inp{background:var(--bg4);border:1px solid var(--bdr);border-radius:7px;padding:7px 12px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none;transition:border-color .2s}
+.inp:focus{border-color:var(--blue)}.inp::placeholder{color:var(--dim)}
+.srch{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234a5a72' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center;padding-left:28px}
+.btn{padding:7px 13px;border-radius:7px;border:none;font-family:var(--sans);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:5px}
+.btn-p{background:var(--blue);color:#fff}.btn-p:hover{background:#3d7ef5}
+.btn-t{background:var(--teal);color:#000}.btn-t:hover{background:#26bfad}
+.btn-pu{background:var(--purple);color:#fff}.btn-pu:hover{background:#9370eb}
+.btn-or{background:var(--orange);color:#fff}.btn-or:hover{background:#ea6c10}
+.btn-ye{background:var(--yellow);color:#000}.btn-ye:hover{background:#e6ab18}
+.btn-re{background:var(--red);color:#fff}.btn-re:hover{background:#e53e3e}
+.btn-o{background:transparent;border:1px solid var(--bdr);color:var(--text)}.btn-o:hover{border-color:var(--blue);color:var(--blue)}
+.btn-sm{padding:4px 9px;font-size:11px}
+/* MODAL */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(5px)}
+.ov.on{display:flex}
+.modal{background:var(--bg3);border:1px solid var(--bdr);border-radius:14px;padding:22px;width:600px;max-width:96vw;max-height:90vh;overflow-y:auto;animation:si .2s ease}
+.modal.lg{width:750px}
+@keyframes si{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.mh h2{font-size:14px;font-weight:700;color:#fff}
+.mx{cursor:pointer;color:var(--dim);font-size:18px}.mx:hover{color:#fff}
+.fg{margin-bottom:11px}
+.fg label{display:block;font-size:9px;font-family:var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase;margin-bottom:4px}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--bg4);border:1px solid var(--bdr);border-radius:7px;padding:7px 10px;color:var(--text);font-family:var(--sans);font-size:12px;outline:none;transition:border-color .2s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--blue)}
+.fg textarea{resize:vertical;min-height:55px}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.fgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+/* TOAST */
+.toast{position:fixed;bottom:18px;right:18px;background:var(--bg3);border:1px solid var(--green);border-radius:8px;padding:10px 15px;font-size:11px;color:var(--green);font-family:var(--mono);z-index:999;opacity:0;transform:translateY(6px);transition:all .3s;pointer-events:none}
+.toast.on{opacity:1;transform:translateY(0)}
+/* STOCK ALERT */
+.alert-bar{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.25);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--red);display:flex;align-items:center;gap:8px}
+/* PROGRESS */
+.prog-wrap{margin:8px 0}
+.prog-lbl{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);font-family:var(--mono);margin-bottom:3px}
+.prog-bar{height:4px;background:var(--bg2);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;transition:width .4s}
+/* CARDS */
+.ins-card,.evt-card,.piece-card{background:var(--bg4);border:1px solid var(--bdr);border-radius:10px;padding:16px;margin-bottom:12px;transition:border-color .2s}
+.ins-card:hover{border-color:var(--teal)}
+.evt-card:hover{border-color:var(--purple)}
+.piece-card:hover{border-color:var(--orange)}
+/* MATERIEL */
+.mat-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--bdr);font-size:11px}
+.mat-item:last-child{border:none}
+.mat-chk{width:14px;height:14px;border-radius:3px;border:1px solid var(--bdr2);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.mat-chk.done{background:var(--green);border-color:var(--green)}
+.mat-chk.done::after{content:'✓';color:#000;font-size:9px;font-weight:700}
+.mat-nm{flex:1}.mat-nm.done{text-decoration:line-through;color:var(--dim)}
+/* FICHE */
+.frow{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bdr);font-size:11px}
+.frow:last-child{border:none}
+.fk{color:var(--dim);min-width:130px}
+.fv{color:var(--text);font-weight:600;text-align:right;word-break:break-word;max-width:280px}
+.fsec{background:var(--bg4);border-radius:8px;padding:13px;margin-bottom:10px}
+.fst{font-size:9px;font-family:var(--mono);letter-spacing:.12em;color:var(--cyan);text-transform:uppercase;margin-bottom:9px}
+/* STOCK COLOR */
+.stk-ok{color:var(--green)}.stk-low{color:var(--yellow)}.stk-zero{color:var(--red)}
+/* APPRO STATUS COLORS */
+.app-demande{color:var(--yellow)}.app-commande{color:var(--blue)}.app-livre{color:var(--green)}.app-annule{color:var(--red)}
+/* DITEM */
+.ditem{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--bdr);font-size:12px}
+.ditem:last-child{border:none}
+/* AGENDA */
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px}
+.wday{text-align:center;font-size:9px;font-family:var(--mono);color:var(--dim);padding:4px 0;text-transform:uppercase;letter-spacing:.08em}
+.wcell{min-height:55px;background:var(--bg4);border:1px solid var(--bdr);border-radius:6px;padding:4px;font-size:9px}
+.wcell.today{border-color:var(--cyan);background:rgba(34,211,238,.05)}
+.wcell.has-ev{border-color:var(--teal)}
+.wdn{font-family:var(--mono);font-size:10px;color:var(--dim);margin-bottom:2px}
+.wev{border-radius:3px;padding:2px 4px;margin-bottom:1px;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wev.ins{background:rgba(45,212,191,.15);color:var(--teal)}
+.wev.evt{background:rgba(167,139,250,.15);color:var(--purple)}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.dg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.sec-title{font-size:9px;font-family:var(--mono);letter-spacing:.12em;color:var(--cyan);text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--bdr)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.dg,.dg3{grid-template-columns:1fr}.sidebar{display:none}.main{margin-left:0}}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="logo"><h1>⚕ SAV SYSTEM</h1><p>© 2026 SACI A</p></div>
+  <div class="nav">
+    <div class="ng">Principal</div>
+    <div class="ni on" onclick="go('dash')"><span class="ic">📊</span>Dashboard</div>
+    <div class="ni" onclick="go('analytics')" style="--ac:var(--pink)"><span class="ic">📈</span>Analytics KPIs</div>
+    <div class="ni" onclick="go('sav')"><span class="ic">🎫</span>Demandes SAV<span class="nb" id="nb-new">0</span></div>
+    <div class="ng">Pieces & Appro</div>
+    <div class="ni stk" onclick="go('stock')"><span class="ic">🗄️</span>Stock pieces<span class="nb o" id="nb-stk">0</span></div>
+    <div class="ni app" onclick="go('appro')"><span class="ic">📦</span>Demandes appro<span class="nb y" id="nb-app">0</span></div>
+    <div class="ng">Operations</div>
+    <div class="ni ins" onclick="go('agenda')"><span class="ic">📅</span>Agenda</div>
+    <div class="ni ins" onclick="go('installations')"><span class="ic">🔧</span>Installations<span class="nb g" id="nb-ins">0</span></div>
+    <div class="ni" onclick="go('atelier')" style="color:var(--dim)"><span class="ic">🔨</span>Atelier<span class="nb o" id="nb-atel">0</span></div>
+    <div class="ng">Evenements</div>
+    <div class="ni evt" onclick="go('evenements')"><span class="ic">🎪</span>Congres / Events<span class="nb p" id="nb-evt">0</span></div>
+    <div class="ng">Statuts SAV</div>
+    <div class="ni" onclick="go('urgent')"><span class="ic">🔴</span>Urgentes<span class="nb" id="nb-urg">0</span></div>
+    <div class="ni" onclick="go('encours')"><span class="ic">🔄</span>En traitement</div>
+    <div class="ni" onclick="go('resolu')"><span class="ic">✅</span>Resolus</div>
+  </div>
+  <div class="sb">
+    <div class="clk" id="clk">--:--:--</div>
+    <div class="live"><div class="ld"></div>Systeme actif</div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <div class="tbt" id="ttl">📊 Dashboard</div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-p btn-sm" onclick="openAdd('sav')">＋ SAV</button>
+      <button class="btn btn-or btn-sm" onclick="openAdd('piece')">＋ Piece</button>
+      <button class="btn btn-ye btn-sm" onclick="openAdd('appro')">＋ Appro</button>
+      <button class="btn btn-t btn-sm" onclick="openAdd('ins')">＋ Installation</button>
+      <button class="btn btn-pu btn-sm" onclick="openAdd('evt')">＋ Evenement</button>
+      <button class="btn btn-o btn-sm" onclick="exportCSV()">⬇ CSV</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-analytics">
+      <div id="analytics-content"></div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page on" id="page-dash">
+      <div class="kpis" id="kpis"></div>
+      <div class="dg3">
+        <div class="panel"><div class="ph"><div class="pt">🔴 SAV Urgentes</div></div><div class="pb" id="d-urg"></div></div>
+        <div class="panel"><div class="ph"><div class="pt">⚠️ Alertes stock</div></div><div class="pb" id="d-stk"></div></div>
+        <div class="panel"><div class="ph"><div class="pt">📦 Appro en attente</div></div><div class="pb" id="d-app"></div></div>
+      </div>
+      <div class="dg3">
+        <div class="panel"><div class="ph"><div class="pt">🔧 Prochaines installations</div></div><div class="pb" id="d-ins"></div></div>
+        <div class="panel"><div class="ph"><div class="pt">🎪 Prochains evenements</div></div><div class="pb" id="d-evt"></div></div>
+        <div class="panel"><div class="ph"><div class="pt">📊 SAV par equipement</div></div><div class="pb" id="d-equip"></div></div>
+      </div>
+    </div>
+
+    <!-- SAV -->
+    <div class="page" id="page-sav">
+      <div class="tb">
+        <input class="inp srch" style="flex:1;min-width:160px" placeholder="Rechercher..." id="s-q">
+        <select class="inp" id="s-urg"><option value="">Urgence</option><option>Urgent</option><option>Moyen</option></select>
+        <select class="inp" id="s-sta"><option value="">Statut</option><option>Nouveau</option><option>En traitement</option><option>Resolu</option><option>Annule</option></select>
+        <select class="inp" id="s-src"><option value="">Source</option><option>Groupe 1</option><option>Groupe 2</option><option>Telephone</option></select>
+        <button class="btn btn-p btn-sm" onclick="openAdd('sav')">＋ Ajouter</button>
+      </div>
+      <div class="panel"><div class="tw">
+        <table><thead><tr><th>ID</th><th>Date</th><th>Client</th><th>Equipement</th><th>Type</th><th>Urgence</th><th>Src</th><th>Statut</th><th></th></tr></thead>
+        <tbody id="t-sav"></tbody></table>
+        <div style="text-align:center;padding:40px;color:var(--dim);font-family:var(--mono);font-size:11px;display:none" id="t-empty">Aucune demande</div>
+      </div></div>
+    </div>
+
+    <!-- STOCK -->
+    <div class="page" id="page-stock">
+      <div class="tb">
+        <input class="inp srch" style="flex:1;min-width:160px" placeholder="Rechercher piece..." id="stk-q">
+        <select class="inp" id="stk-eq"><option value="">Equipement</option></select>
+        <button class="btn btn-or btn-sm" onclick="openAdd('piece')">＋ Nouvelle piece</button>
+        <button class="btn btn-ye btn-sm" onclick="openAdd('appro')">＋ Commander piece</button>
+      </div>
+      <div id="stk-alerts"></div>
+      <div class="panel"><div class="tw">
+        <table><thead><tr><th>Reference</th><th>Designation</th><th>Equipement</th><th>Stock</th><th>Seuil</th><th>Prix unit.</th><th>Fournisseur</th><th>Etat</th><th>Actions</th></tr></thead>
+        <tbody id="t-stk"></tbody></table>
+      </div></div>
+    </div>
+
+    <!-- APPRO -->
+    <div class="page" id="page-appro">
+      <div class="tb">
+        <input class="inp srch" style="flex:1;min-width:160px" placeholder="Rechercher piece, fournisseur..." id="app-q">
+        <select class="inp" id="app-sta"><option value="">Statut</option><option>Demande</option><option>Commande</option><option>Livre</option><option>Annule</option></select>
+        <button class="btn btn-ye btn-sm" onclick="openAdd('appro')">＋ Demande appro</button>
+      </div>
+      <div class="panel"><div class="tw">
+        <table><thead><tr><th>ID</th><th>Date</th><th>Designation</th><th>Ref</th><th>SAV lie</th><th>Qte</th><th>Fournisseur</th><th>Prix total</th><th>Livraison</th><th>Statut</th><th>Notes</th></tr></thead>
+        <tbody id="t-app"></tbody></table>
+      </div></div>
+    </div>
+
+    <!-- AGENDA -->
+    <div class="page" id="page-agenda">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <button class="btn btn-o btn-sm" onclick="calNav(-1)">◀</button>
+        <span style="font-size:14px;font-weight:700;color:#fff;min-width:160px;text-align:center" id="cal-label"></span>
+        <button class="btn btn-o btn-sm" onclick="calNav(1)">▶</button>
+        <span style="font-size:11px;color:var(--dim);margin-left:8px">
+          <span style="color:var(--teal)">■</span> Installation &nbsp;
+          <span style="color:var(--purple)">■</span> Evenement
+        </span>
+      </div>
+      <div class="week-grid" id="cal-days"></div>
+      <div class="week-grid" id="cal-grid"></div>
+    </div>
+
+    <!-- INSTALLATIONS -->
+    <div class="page" id="page-installations">
+      <div class="tb">
+        <input class="inp srch" style="flex:1;min-width:160px" placeholder="Rechercher client, wilaya..." id="ins-q">
+        <select class="inp" id="ins-sta"><option value="">Statut</option><option>Planifie</option><option>En cours</option><option>Termine</option><option>Reporte</option></select>
+        <button class="btn btn-t btn-sm" onclick="openAdd('ins')">＋ Nouvelle installation</button>
+      </div>
+      <div id="ins-list"></div>
+    </div>
+
+    <!-- EVENEMENTS -->
+    <div class="page" id="page-evenements">
+      <div class="tb">
+        <input class="inp srch" style="flex:1;min-width:160px" placeholder="Rechercher evenement..." id="evt-q">
+        <select class="inp" id="evt-typ"><option value="">Type</option><option>Congres</option><option>Journee scientifique</option><option>Formation</option><option>Exposition</option></select>
+        <button class="btn btn-pu btn-sm" onclick="openAdd('evt')">＋ Nouvel evenement</button>
+      </div>
+      <div id="evt-list"></div>
+    </div>
+
+    <!-- ATELIER -->
+    <div class="page" id="page-atelier">
+      <div class="tb">
+        <input class="inp srch" style="flex:1;min-width:160px" placeholder="Rechercher client, équipement..." id="atel-q">
+        <select class="inp" id="atel-sta">
+          <option value="">Tous statuts</option>
+          <option>En attente pièce</option>
+          <option>En réparation</option>
+          <option>Prêt à rendre</option>
+          <option>Rendu</option>
+        </select>
+        <select class="inp" id="atel-tec"><option value="">Tous techniciens</option></select>
+      </div>
+      <div id="atel-alerts"></div>
+      <div class="panel"><div class="tw">
+        <table><thead><tr>
+          <th>ID</th><th>Entrée</th><th>Client</th><th>Équipement</th>
+          <th>Raison</th><th>Technicien</th><th>Pièce liée</th>
+          <th>Durée</th><th>Statut</th><th></th>
+        </tr></thead>
+        <tbody id="t-atel"></tbody></table>
+      </div></div>
+    </div>
+
+    <!-- URGENT / EN COURS / RESOLU -->
+    <div class="page" id="page-urgent"><div class="panel"><div class="ph"><div class="pt">🔴 Demandes urgentes</div></div><div class="tw"><table><thead><tr><th>ID</th><th>Date</th><th>Client</th><th>Equip</th><th>Resume</th><th>Statut</th><th>Action</th></tr></thead><tbody id="t-urg2"></tbody></table></div></div></div>
+    <div class="page" id="page-encours"><div class="panel"><div class="ph"><div class="pt">🔄 En traitement</div></div><div class="tw"><table><thead><tr><th>ID</th><th>Date</th><th>Client</th><th>Equip</th><th>Technicien</th><th>Notes</th><th>Statut</th></tr></thead><tbody id="t-enc"></tbody></table></div></div></div>
+    <div class="page" id="page-resolu"><div class="panel"><div class="ph"><div class="pt">✅ Resolus</div></div><div class="tw"><table><thead><tr><th>ID</th><th>Date</th><th>Client</th><th>Equip</th><th>Technicien</th><th>Notes</th></tr></thead><tbody id="t-res"></tbody></table></div></div></div>
+
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="ov" id="ov-sav" onclick="clov(event,'ov-sav')">
+  <div class="modal">
+    <div class="mh"><h2>➕ Nouvelle Demande SAV</h2><span class="mx" onclick="cm('ov-sav')">✕</span></div>
+    <div class="fgrid">
+      <div class="fg"><label>Client</label><input id="a-cli" placeholder="Nom"></div>
+      <div class="fg"><label>Source</label><select id="a-src"><option>Groupe 1</option><option>Groupe 2</option><option>Telephone</option></select></div>
+      <div class="fg"><label>Equipement</label><input id="a-eq" placeholder="Pentacam, OCT..."></div>
+      <div class="fg"><label>Type</label><select id="a-typ"><option>Calibrage</option><option>Intervention</option><option>Panne</option><option>Facture</option><option>Livraison</option><option>Autre</option></select></div>
+      <div class="fg"><label>Localisation</label><input id="a-loc" placeholder="Wilaya"></div>
+      <div class="fg"><label>Urgence</label><select id="a-urg"><option>Moyen</option><option>Urgent</option></select></div>
+      <div class="fg"><label>Technicien</label><select id="a-tec"><option value="">Non assigne</option></select></div>
+      <div class="fg"><label>Notes / Email</label><input id="a-not" placeholder="Email, notes..."></div>
+    </div>
+    <div class="fg"><label>Message recu</label><textarea id="a-res" placeholder="Message recu..."></textarea></div>
+    <div class="mfoot"><button class="btn btn-o" onclick="cm('ov-sav')">Annuler</button><button class="btn btn-p" onclick="saveSav()">✅ Enregistrer</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ov-piece" onclick="clov(event,'ov-piece')">
+  <div class="modal">
+    <div class="mh"><h2>🗄️ Nouvelle Piece</h2><span class="mx" onclick="cm('ov-piece')">✕</span></div>
+    <div class="fgrid">
+      <div class="fg"><label>Reference</label><input id="p-ref" placeholder="REF-001"></div>
+      <div class="fg"><label>Designation</label><input id="p-des" placeholder="Nom de la piece"></div>
+      <div class="fg"><label>Equipement</label><input id="p-eq" placeholder="Pentacam, OCT..."></div>
+      <div class="fg"><label>Fournisseur</label><input id="p-fou" placeholder="Fournisseur"></div>
+      <div class="fg"><label>Quantite en stock</label><input type="number" id="p-qte" value="0" min="0"></div>
+      <div class="fg"><label>Seuil alerte</label><input type="number" id="p-seu" value="1" min="0"></div>
+      <div class="fg"><label>Prix unitaire (DA)</label><input type="number" id="p-pri" value="0"></div>
+      <div class="fg"><label>Notes</label><input id="p-not" placeholder="Notes..."></div>
+    </div>
+    <div class="mfoot"><button class="btn btn-o" onclick="cm('ov-piece')">Annuler</button><button class="btn btn-or" onclick="savePiece()">✅ Enregistrer</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ov-appro" onclick="clov(event,'ov-appro')">
+  <div class="modal">
+    <div class="mh"><h2>📦 Demande Approvisionnement</h2><span class="mx" onclick="cm('ov-appro')">✕</span></div>
+    <div class="fgrid">
+      <div class="fg"><label>Piece / Designation</label><select id="ap-pie"><option value="">Choisir piece...</option></select></div>
+      <div class="fg"><label>SAV lie (optionnel)</label><select id="ap-sav"><option value="">Aucun</option></select></div>
+      <div class="fg"><label>Quantite</label><input type="number" id="ap-qte" value="1" min="1"></div>
+      <div class="fg"><label>Fournisseur</label><input id="ap-fou" placeholder="Fournisseur"></div>
+      <div class="fg"><label>Date commande</label><input type="date" id="ap-dco"></div>
+      <div class="fg"><label>Livraison prevue</label><input type="date" id="ap-dlv"></div>
+      <div class="fg"><label>Prix unitaire (DA)</label><input type="number" id="ap-pri" value="0"></div>
+      <div class="fg"><label>Statut</label><select id="ap-sta"><option>Demande</option><option>Commande</option><option>Livre</option></select></div>
+    </div>
+    <div class="fg"><label>Notes</label><textarea id="ap-not" placeholder="Notes..."></textarea></div>
+    <div class="mfoot"><button class="btn btn-o" onclick="cm('ov-appro')">Annuler</button><button class="btn btn-ye" onclick="saveAppro()">✅ Enregistrer</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ov-ins" onclick="clov(event,'ov-ins')">
+  <div class="modal lg">
+    <div class="mh"><h2>🔧 Nouvelle Installation</h2><span class="mx" onclick="cm('ov-ins')">✕</span></div>
+    <div class="fgrid">
+      <div class="fg"><label>Client</label><input id="i-cli" placeholder="Nom client"></div>
+      <div class="fg"><label>Wilaya</label><input id="i-wil" placeholder="Wilaya"></div>
+      <div class="fg"><label>Adresse</label><input id="i-adr" placeholder="Adresse complete"></div>
+      <div class="fg"><label>Type</label><select id="i-typ"><option>Installation</option><option>Installation + Calibrage</option><option>Remplacement + Calibrage</option><option>Mise a niveau</option><option>Installation + Formation</option></select></div>
+      <div class="fg"><label>Date</label><input type="date" id="i-dt1"></div>
+      <div class="fg"><label>Date fin</label><input type="date" id="i-dt2"></div>
+      <div class="fg"><label>Techniciens</label><input id="i-tec" placeholder="achref, yacin..."></div>
+      <div class="fg"><label>SAV lie</label><select id="i-sav"><option value="">Aucun</option></select></div>
+    </div>
+    <div class="fg"><label>Equipements</label><input id="i-eq" placeholder="Pentacam, OCT..."></div>
+    <div class="fg"><label>Materiel a preparer (1 par ligne)</label><textarea id="i-mat" placeholder="Pentacam complet&#10;Cables USB x3&#10;Manuel installation"></textarea></div>
+    <div class="fg"><label>Notes</label><textarea id="i-not" placeholder="Notes..."></textarea></div>
+    <div class="mfoot"><button class="btn btn-o" onclick="cm('ov-ins')">Annuler</button><button class="btn btn-t" onclick="saveIns()">✅ Planifier</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ov-evt" onclick="clov(event,'ov-evt')">
+  <div class="modal lg">
+    <div class="mh"><h2>🎪 Nouvel Evenement</h2><span class="mx" onclick="cm('ov-evt')">✕</span></div>
+    <div class="fgrid">
+      <div class="fg"><label>Nom evenement</label><input id="e-nom" placeholder="Congres Ophtalmologie..."></div>
+      <div class="fg"><label>Type</label><select id="e-typ"><option>Congres</option><option>Journee scientifique</option><option>Formation</option><option>Exposition</option><option>Autre</option></select></div>
+      <div class="fg"><label>Date debut</label><input type="date" id="e-dt1"></div>
+      <div class="fg"><label>Date fin</label><input type="date" id="e-dt2"></div>
+      <div class="fg"><label>Lieu</label><input id="e-lieu" placeholder="Hotel, Centre..."></div>
+      <div class="fg"><label>Wilaya</label><input id="e-wil" placeholder="Wilaya"></div>
+      <div class="fg"><label>Responsable</label><select id="e-resp"><option value="">Choisir</option></select></div>
+      <div class="fg"><label>Budget (DA)</label><input type="number" id="e-bud" value="0"></div>
+    </div>
+    <div class="fg"><label>Materiel (designation | quantite — 1 par ligne)</label><textarea id="e-mat" placeholder="Pentacam demo | 1&#10;Ecran 55 pouces | 1&#10;Roll-up banniere | 2&#10;Brochures | 200"></textarea></div>
+    <div class="fg"><label>Notes</label><textarea id="e-not" placeholder="Notes..."></textarea></div>
+    <div class="mfoot"><button class="btn btn-o" onclick="cm('ov-evt')">Annuler</button><button class="btn btn-pu" onclick="saveEvt()">✅ Creer</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ov-detail" onclick="clov(event,'ov-detail')">
+  <div class="modal lg">
+    <div class="mh"><h2 id="detail-title">Detail</h2><span class="mx" onclick="cm('ov-detail')">✕</span></div>
+    <div id="detail-body"></div>
+    <div class="mfoot"><button class="btn btn-o btn-sm" onclick="window.print()">🖨️ Imprimer</button><button class="btn btn-o" onclick="cm('ov-detail')">Fermer</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ov-fiche" onclick="clov(event,'ov-fiche')">
+  <div class="modal">
+    <div class="mh"><h2 id="fiche-title">Fiche</h2><span class="mx" onclick="cm('ov-fiche')">✕</span></div>
+    <div id="fiche-body"></div>
+    <div class="mfoot"><button class="btn btn-o" onclick="cm('ov-fiche')">Fermer</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✅ OK</div>
+
+<script>
+const $=id=>document.getElementById(id);
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function now(){return new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}).replace(',','')}
+function todayFR(){const d=new Date();return`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`}
+function fmtDA(n){return Number(n||0).toLocaleString('fr-DZ')+' DA'}
+function toast(m,c='var(--green)'){const t=$('toast');t.textContent=m;t.style.borderColor=c;t.style.color=c;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2800)}
+function cm(id){$(id).classList.remove('on')}
+function clov(e,id){if(e.target===$(id))cm(id)}
+function ubadge(u){return u==='Urgent'?'<span class="b b-re">🔴 Urgent</span>':'<span class="b b-ye">🟡 Moyen</span>'}
+function sbadge(s){const m={'Nouveau':'b-bl','En traitement':'b-or','Resolu':'b-gr','Annule':'b-dim','En attente':'b-ye','Planifie':'b-te','En cours':'b-or','Termine':'b-gr','Reporte':'b-re','En preparation':'b-ye','Confirme':'b-gr','Demande':'b-ye','Commande':'b-bl','Livre':'b-gr'};return`<span class="b ${m[s]||'b-dim'}">${esc(s)}</span>`}
+function srcbadge(s){if(s==='Groupe 1')return'<span class="b b-bl">G1</span>';if(s==='Groupe 2')return'<span class="b b-pu">G2</span>';return'<span class="b b-gr">Tel</span>'}
+
+setInterval(()=>{$('clk').textContent=new Date().toLocaleTimeString('fr-FR')},1000);
+
+function updateBadges(){
+  const nw=demandes.filter(d=>d.statut==='Nouveau').length;
+  const ug=demandes.filter(d=>d.urgence==='Urgent'&&d.statut!=='Resolu').length;
+  const ip=installations.filter(i=>i.statut==='Planifie'||i.statut==='En cours').length;
+  const ep=evenements.filter(e=>e.statut!=='Termine').length;
+  const sa=stock.filter(s=>s.qte<=s.seuil).length;
+  const ap=appro.filter(a=>a.statut==='Demande'||a.statut==='Commande').length;
+  const at=(atelier||[]).filter(a=>a.statut!=='Rendu').length;
+  $('nb-new').textContent=nw;$('nb-new').style.display=nw?'':'none';
+  $('nb-urg').textContent=ug;$('nb-urg').style.display=ug?'':'none';
+  $('nb-ins').textContent=ip;$('nb-ins').style.display=ip?'':'none';
+  $('nb-evt').textContent=ep;$('nb-evt').style.display=ep?'':'none';
+  $('nb-stk').textContent=sa;$('nb-stk').style.display=sa?'':'none';
+  $('nb-app').textContent=ap;$('nb-app').style.display=ap?'':'none';
+  if($('nb-atel')){$('nb-atel').textContent=at;$('nb-atel').style.display=at?'':'none';}
+}
+
+const ptitles={dash:'📊 Dashboard',analytics:'📈 Analytics & KPIs',sav:'🎫 Demandes SAV',stock:'🗄️ Stock Pieces',appro:'📦 Approvisionnement',agenda:'📅 Agenda',installations:'🔧 Installations',atelier:'🔨 Atelier',evenements:'🎪 Congres & Evenements',urgent:'🔴 Urgentes',encours:'🔄 En traitement',resolu:'✅ Resolus'};
+function go(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('on'));
+  $('page-'+p).classList.add('on');
+  document.querySelectorAll('.ni').forEach(x=>{if(x.onclick&&x.onclick.toString().includes(`'${p}'`))x.classList.add('on')});
+  $('ttl').textContent=ptitles[p]||p;
+  const fns={dash:renderDash,analytics:renderAnalytics,sav:renderSav,stock:renderStock,appro:renderAppro,agenda:renderAgenda,installations:renderIns,atelier:renderAtelier,evenements:renderEvt,urgent:renderUrgent,encours:renderEnCours,resolu:renderResolu};
+  if(fns[p])fns[p]();
+}
+
+// ── DASHBOARD ──────────────────────────────────────────
+function renderDash(){
+  const tot=demandes.length,urg=demandes.filter(d=>d.urgence==='Urgent'&&d.statut!=='Resolu').length;
+  const nw=demandes.filter(d=>d.statut==='Nouveau').length;
+  const sa=stock.filter(s=>s.qte<=s.seuil).length;
+  const ap=appro.filter(a=>a.statut==='Demande'||a.statut==='Commande').length;
+  const ip=installations.filter(i=>i.statut!=='Termine').length;
+  $('kpis').innerHTML=`
+    <div class="kpi bl"><div class="kl">SAV Total</div><div class="kv">${tot}</div><div class="ks">${nw} nouvelles</div><div class="ki">🎫</div></div>
+    <div class="kpi re"><div class="kl">Urgentes</div><div class="kv">${urg}</div><div class="ks">En cours</div><div class="ki">🚨</div></div>
+    <div class="kpi or"><div class="kl">Stock alerte</div><div class="kv">${sa}</div><div class="ks">Pieces critiques</div><div class="ki">⚠️</div></div>
+    <div class="kpi ye"><div class="kl">Appro active</div><div class="kv">${ap}</div><div class="ks">Commandes en cours</div><div class="ki">📦</div></div>
+    <div class="kpi te"><div class="kl">Installations</div><div class="kv">${ip}</div><div class="ks">A venir</div><div class="ki">🔧</div></div>`;
+
+  const ul=demandes.filter(d=>d.urgence==='Urgent'&&d.statut!=='Resolu');
+  $('d-urg').innerHTML=ul.length?ul.map(d=>`<div class="ditem"><div><span style="font-family:var(--mono);font-size:10px;color:var(--blue)">${d.id}</span><span style="font-weight:700;color:#fff;margin-left:7px">${esc(d.client)}</span><span style="color:var(--dim);margin-left:5px;font-size:10px">— ${esc(d.equip||'')}</span></div>${sbadge(d.statut)}</div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--dim);font-size:11px">Aucune urgence ✅</div>';
+
+  const sl=stock.filter(s=>s.qte<=s.seuil);
+  $('d-stk').innerHTML=sl.length?sl.map(s=>`<div class="ditem"><div><span style="font-weight:600;color:${s.qte===0?'var(--red)':'var(--yellow)'}">${esc(s.designation)}</span><br><span style="font-size:10px;color:var(--dim)">${esc(s.equip)}</span></div><span class="b ${s.qte===0?'b-re':'b-ye'}">${s.qte===0?'Rupture':'Bas: '+s.qte}</span></div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--dim);font-size:11px">Stock OK ✅</div>';
+
+  const al=appro.filter(a=>a.statut==='Demande'||a.statut==='Commande');
+  $('d-app').innerHTML=al.length?al.map(a=>`<div class="ditem"><div><span style="font-weight:600;color:#fff">${esc(a.designation)}</span><br><span style="font-size:10px;color:var(--dim)">x${a.qte} — ${esc(a.fournisseur||'—')}</span></div>${sbadge(a.statut)}</div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--dim);font-size:11px">Aucune commande en attente</div>';
+
+  const il=installations.filter(i=>i.statut!=='Termine').slice(0,4);
+  $('d-ins').innerHTML=il.length?il.map(i=>`<div class="ditem"><div><span style="font-family:var(--mono);font-size:10px;color:var(--teal)">${i.id}</span><span style="font-weight:700;color:#fff;margin-left:7px">${esc(i.client)}</span><br><span style="font-size:10px;color:var(--dim)">📅 ${i.dateDebut} · 📍 ${i.wilaya}</span></div>${sbadge(i.statut)}</div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--dim);font-size:11px">Aucune installation</div>';
+
+  const el=evenements.filter(e=>e.statut!=='Termine').slice(0,3);
+  $('d-evt').innerHTML=el.length?el.map(e=>`<div class="ditem"><div><span style="font-family:var(--mono);font-size:10px;color:var(--purple)">${e.id}</span><span style="font-weight:700;color:#fff;margin-left:7px;font-size:12px">${esc(e.nom)}</span><br><span style="font-size:10px;color:var(--dim)">📅 ${e.dateDebut} · 📍 ${e.wilaya}</span></div>${sbadge(e.statut)}</div>`).join(''):'<div style="text-align:center;padding:20px;color:var(--dim);font-size:11px">Aucun evenement</div>';
+
+  const eq={};demandes.forEach(d=>{if(d.equip)eq[d.equip]=(eq[d.equip]||0)+1});
+  $('d-equip').innerHTML=Object.entries(eq).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="ditem"><span style="font-weight:600">🔧 ${esc(k)}</span><span style="font-family:var(--mono);color:var(--blue);font-weight:700">${v}</span></div>`).join('');
+}
+
+// ── SAV TABLE ──────────────────────────────────────────
+function renderSav(){
+  const q=($('s-q')||{value:''}).value.toLowerCase();
+  const fu=($('s-urg')||{value:''}).value,fs=($('s-sta')||{value:''}).value,fc=($('s-src')||{value:''}).value;
+  const data=demandes.filter(d=>{
+    const mq=!q||[d.client,d.resume,d.equip||'',d.loc||'',d.notes||''].join(' ').toLowerCase().includes(q);
+    return mq&&(!fu||d.urgence===fu)&&(!fs||d.statut===fs)&&(!fc||d.src===fc);
+  });
+  $('t-empty').style.display=data.length?'none':'block';
+  $('t-sav').innerHTML=data.map(d=>`<tr>
+    <td><span style="font-family:var(--mono);font-size:10px;color:var(--blue);font-weight:600">${d.id}</span></td>
+    <td><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${d.dt}</span></td>
+    <td><div style="font-weight:700;color:#fff">${esc(d.client)||'—'}</div>${d.loc?`<div style="font-size:10px;color:var(--dim)">📍 ${esc(d.loc)}</div>`:''}</td>
+    <td>${d.equip?`<span class="b b-dim">🔧 ${esc(d.equip)}</span>`:'—'}</td>
+    <td><span class="b b-cy">${esc(d.type||'—')}</span></td>
+    <td>${ubadge(d.urgence)}</td>
+    <td>${srcbadge(d.src)}</td>
+    <td><select class="ss" onchange="chgSav('${d.id}',this)">${['Nouveau','En traitement','Resolu','Annule','En attente'].map(s=>`<option ${d.statut===s?'selected':''}>${s}</option>`).join('')}</select></td>
+    <td><button class="btn btn-o btn-sm" onclick="showSavFiche('${d.id}')" style="padding:3px 7px">🔍</button></td>
+  </tr>`).join('');
+}
+function chgSav(id,sel){const d=demandes.find(x=>x.id===id);if(d){d.statut=sel.value;updateBadges();toast(`${id} → ${sel.value}`)}}
+['s-q','s-urg','s-sta','s-src'].forEach(id=>{setTimeout(()=>{const el=$(id);if(el){el.addEventListener('input',renderSav);el.addEventListener('change',renderSav)}},200)});
+
+// ── STOCK ──────────────────────────────────────────────
+function renderStock(){
+  const q=($('stk-q')||{value:''}).value.toLowerCase();
+  const feq=($('stk-eq')||{value:''}).value;
+  // Populate equip filter
+  const eqSel=$('stk-eq');
+  if(eqSel&&eqSel.options.length<=1){
+    const eqs=[...new Set(stock.map(s=>s.equip))];
+    eqs.forEach(e=>{const o=document.createElement('option');o.value=e;o.textContent=e;eqSel.appendChild(o)});
+  }
+  const data=stock.filter(s=>(!q||[s.designation,s.ref,s.equip,s.fournisseur].join(' ').toLowerCase().includes(q))&&(!feq||s.equip===feq));
+  const alerts=stock.filter(s=>s.qte<=s.seuil);
+  $('stk-alerts').innerHTML=alerts.length?`<div class="alert-bar">⚠️ ${alerts.length} piece(s) en rupture ou sous seuil : ${alerts.map(s=>`<strong>${s.designation}</strong> (${s.qte===0?'Rupture':'Qte: '+s.qte})`).join(', ')}</div>`:'';
+  $('t-stk').innerHTML=data.map(s=>{
+    const cls=s.qte===0?'stk-zero':s.qte<=s.seuil?'stk-low':'stk-ok';
+    const etat=s.qte===0?'<span class="b b-re">Rupture</span>':s.qte<=s.seuil?'<span class="b b-ye">Alerte</span>':'<span class="b b-gr">OK</span>';
+    return `<tr>
+      <td><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${esc(s.ref)}</span></td>
+      <td style="font-weight:600;color:#fff">${esc(s.designation)}</td>
+      <td><span class="b b-dim">${esc(s.equip)}</span></td>
+      <td><span class="kv ${cls}" style="font-size:18px;font-family:var(--mono)">${s.qte}</span></td>
+      <td><span style="font-family:var(--mono);color:var(--dim)">${s.seuil}</span></td>
+      <td><span style="font-family:var(--mono)">${fmtDA(s.prix)}</span></td>
+      <td style="font-size:11px">${esc(s.fournisseur)}</td>
+      <td>${etat}</td>
+      <td>
+        <button class="btn btn-ye btn-sm" onclick="openApproFromStock('${s.id}')" title="Commander">📦</button>
+        <button class="btn btn-o btn-sm" onclick="editQte(${stock.indexOf(s)})" title="Modifier stock" style="margin-left:3px">✏️</button>
+      </td>
+    </tr>`;}).join('');
+  setTimeout(()=>{['stk-q','stk-eq'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderStock);el.addEventListener('change',renderStock)}})},200);
+}
+
+function openApproFromStock(pid){
+  const p=stock.find(s=>s.id===pid);if(!p)return;
+  openAdd('appro');
+  setTimeout(()=>{
+    const sel=$('ap-pie');
+    if(sel){for(let i=0;i<sel.options.length;i++){if(sel.options[i].value===pid){sel.selectedIndex=i;break}}}
+    $('ap-fou').value=p.fournisseur||'';
+    $('ap-pri').value=p.prix||0;
+  },100);
+}
+
+function editQte(idx){
+  const s=stock[idx];
+  const nq=prompt(`Stock actuel de "${s.designation}" : ${s.qte}\nNouvelle quantite :`,s.qte);
+  if(nq!==null&&!isNaN(parseInt(nq))){stock[idx].qte=parseInt(nq);renderStock();updateBadges();toast(`Stock mis a jour : ${s.designation} → ${nq}`);}
+}
+
+// ── APPRO ──────────────────────────────────────────────
+function renderAppro(){
+  const q=($('app-q')||{value:''}).value.toLowerCase();
+  const fs=($('app-sta')||{value:''}).value;
+  const data=appro.filter(a=>(!q||[a.designation,a.fournisseur||'',a.lieSav||''].join(' ').toLowerCase().includes(q))&&(!fs||a.statut===fs));
+
+  // Totaux
+  const totalCmd=appro.filter(a=>a.statut==='Commande').reduce((s,a)=>s+(a.prixUnit||0)*a.qte,0);
+  const totalLiv=appro.filter(a=>a.statut==='Livre').reduce((s,a)=>s+(a.prixUnit||0)*a.qte,0);
+
+  $('t-app').innerHTML=data.map(a=>`<tr>
+    <td><span style="font-family:var(--mono);font-size:10px;color:var(--yellow);font-weight:600">${a.id}</span></td>
+    <td><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${a.dt}</span></td>
+    <td style="font-weight:600;color:#fff">${esc(a.designation)}</td>
+    <td><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${esc(a.ref||'—')}</span></td>
+    <td>${a.lieSav?`<span class="b b-bl">${esc(a.lieSav)}</span>`:'—'}</td>
+    <td><span style="font-family:var(--mono);font-weight:700">${a.qte}</span></td>
+    <td style="font-size:11px">${esc(a.fournisseur||'—')}</td>
+    <td><span style="font-family:var(--mono);color:var(--cyan)">${fmtDA((a.prixUnit||0)*a.qte)}</span></td>
+    <td><span style="font-family:var(--mono);font-size:10px;color:${a.dateLivraisonPrevue?'var(--text)':'var(--dim)'}">${a.dateLivraisonPrevue||'—'}</span></td>
+    <td><select class="ss" onchange="chgAppro(${appro.indexOf(a)},this)">${['Demande','Commande','Livre','Annule'].map(s=>`<option ${a.statut===s?'selected':''}>${s}</option>`).join('')}</select></td>
+    <td style="font-size:10px;color:var(--dim);max-width:120px">${esc(a.notes||'—')}</td>
+  </tr>`).join('');
+
+  // Summary row
+  const info=document.createElement('div');
+  info.style.cssText='padding:10px 12px;background:var(--bg4);border-top:1px solid var(--bdr);display:flex;gap:20px;font-size:11px;font-family:var(--mono)';
+  info.innerHTML=`<span>Commandes en cours : <strong style="color:var(--blue)">${fmtDA(totalCmd)}</strong></span><span>Total livre : <strong style="color:var(--green)">${fmtDA(totalLiv)}</strong></span>`;
+  const panel=document.querySelector('#page-appro .panel');
+  if(panel){const old=panel.querySelector('.appro-summary');if(old)old.remove();info.classList.add('appro-summary');panel.appendChild(info);}
+
+  setTimeout(()=>{['app-q','app-sta'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderAppro);el.addEventListener('change',renderAppro)}})},200);
+}
+function chgAppro(idx,sel){
+  appro[idx].statut=sel.value;
+  // Si livre -> mettre a jour le stock
+  if(sel.value==='Livre'&&appro[idx].liePiece){
+    const p=stock.find(s=>s.id===appro[idx].liePiece);
+    if(p){p.qte+=appro[idx].qte;toast(`Stock mis a jour : ${p.designation} +${appro[idx].qte}`,'var(--teal)');}
+  }
+  updateBadges();toast(`APP → ${sel.value}`,'var(--yellow)');
+}
+
+// ── AGENDA ────────────────────────────────────────────
+let calM=new Date().getMonth(),calY=new Date().getFullYear();
+function calNav(d){calM+=d;if(calM>11){calM=0;calY++}if(calM<0){calM=11;calY--}renderAgenda()}
+function renderAgenda(){
+  const months=['Janvier','Fevrier','Mars','Avril','Mai','Juin','Juillet','Aout','Septembre','Octobre','Novembre','Decembre'];
+  $('cal-label').textContent=`${months[calM]} ${calY}`;
+  const days=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  $('cal-days').innerHTML=days.map(d=>`<div class="wday">${d}</div>`).join('');
+  const first=new Date(calY,calM,1).getDay(),total=new Date(calY,calM+1,0).getDate();
+  const off=first===0?6:first-1,today=new Date();
+  let cells='';
+  for(let i=0;i<off;i++)cells+=`<div class="wcell" style="background:transparent;border-color:transparent"></div>`;
+  for(let d=1;d<=total;d++){
+    const ds=`${String(d).padStart(2,'0')}/${String(calM+1).padStart(2,'0')}/${calY}`;
+    const isTd=d===today.getDate()&&calM===today.getMonth()&&calY===today.getFullYear();
+    const insEvs=installations.filter(i=>i.dateDebut===ds);
+    const evtEvs=evenements.filter(e=>e.dateDebut===ds);
+    cells+=`<div class="wcell ${isTd?'today':''} ${(insEvs.length||evtEvs.length)?'has-ev':''}">
+      <div class="wdn">${d}</div>
+      ${insEvs.map(i=>`<div class="wev ins" title="${i.client}">🔧 ${i.client.split(' ').pop()}</div>`).join('')}
+      ${evtEvs.map(e=>`<div class="wev evt" title="${e.nom}">🎪 ${e.nom.split(' ')[0]}</div>`).join('')}
+    </div>`;
+  }
+  $('cal-grid').innerHTML=cells;
+}
+
+// ── INSTALLATIONS ──────────────────────────────────────
+function renderIns(){
+  const q=($('ins-q')||{value:''}).value.toLowerCase();
+  const fs=($('ins-sta')||{value:''}).value;
+  const data=installations.filter(i=>(!q||[i.client,i.wilaya,i.type].join(' ').toLowerCase().includes(q))&&(!fs||i.statut===fs));
+  $('ins-list').innerHTML=data.map(ins=>{
+    const done=(ins.materiel||[]).filter(m=>m._done).length,tot=(ins.materiel||[]).length;
+    const pct=tot?Math.round(done/tot*100):0;
+    return `<div class="ins-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--teal)">${ins.id}${ins.lieSav?` · <span style="color:var(--blue)">${ins.lieSav}</span>`:''}</div>
+          <div style="font-size:14px;font-weight:700;color:#fff;margin-top:2px">${esc(ins.client)}</div>
+          <div style="font-size:11px;color:var(--dim)">📍 ${esc(ins.wilaya)} — ${esc(ins.adresse||'')}</div>
+        </div>
+        <div style="text-align:right">
+          ${sbadge(ins.statut)}
+          <div style="margin-top:6px"><select class="ss" onchange="chgIns(${installations.indexOf(ins)},this)">${['Planifie','En cours','Termine','Reporte'].map(s=>`<option ${ins.statut===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;font-size:11px">
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Date</div><div>📅 ${ins.dateDebut}</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Type</div><div>${esc(ins.type)}</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Techniciens</div><div>👤 ${esc((ins.techniciens||[]).join(', ')||'—')}</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Equipements</div><div>🔧 ${esc((ins.equipements||[]).join(', '))}</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Materiel</div><div>${done}/${tot} prepare</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Notes</div><div style="color:var(--dim)">${esc(ins.notes||'—')}</div></div>
+      </div>
+      ${tot?`<div class="prog-wrap"><div class="prog-lbl"><span>Preparation</span><span>${pct}%</span></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${pct===100?'var(--green)':pct>50?'var(--teal)':'var(--blue)'}"></div></div></div>`:''}
+      <button class="btn btn-t btn-sm" style="margin-top:8px" onclick="showInsDetail(${installations.indexOf(ins)})">📋 Checklist materiel</button>
+    </div>`;
+  }).join('');
+  setTimeout(()=>{['ins-q','ins-sta'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderIns);el.addEventListener('change',renderIns)}})},200);
+}
+function chgIns(idx,sel){installations[idx].statut=sel.value;updateBadges();toast(`${installations[idx].id} → ${sel.value}`,'var(--teal)')}
+function showInsDetail(idx){
+  const ins=installations[idx];
+  $('detail-title').textContent=`🔧 Checklist — ${ins.client}`;
+  $('detail-body').innerHTML=`
+    <div class="fgrid" style="margin-bottom:14px;font-size:12px">
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Client</div><div style="font-weight:700;color:#fff">${esc(ins.client)}</div></div>
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Date</div><div>${ins.dateDebut}</div></div>
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Adresse</div><div style="font-size:11px;color:var(--dim)">📍 ${esc(ins.wilaya)} — ${esc(ins.adresse)}</div></div>
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Techniciens</div><div>👤 ${esc((ins.techniciens||[]).join(', '))}</div></div>
+    </div>
+    <div class="sec-title">✅ Checklist materiel</div>
+    <div>${(ins.materiel||[]).map((m,mi)=>`
+      <div class="mat-item">
+        <div class="mat-chk ${m._done?'done':''}" onclick="toggleMat(${idx},${mi},this)"></div>
+        <span class="mat-nm ${m._done?'done':''}" id="mn-${idx}-${mi}">${esc(m.designation||m)}</span>
+      </div>`).join('')}</div>`;
+  $('ov-detail').classList.add('on');
+}
+function toggleMat(iIdx,mIdx,el){installations[iIdx].materiel[mIdx]._done=!installations[iIdx].materiel[mIdx]._done;el.classList.toggle('done');const nm=document.getElementById(`mn-${iIdx}-${mIdx}`);if(nm)nm.classList.toggle('done');renderIns()}
+
+// ── EVENEMENTS ─────────────────────────────────────────
+function renderEvt(){
+  const q=($('evt-q')||{value:''}).value.toLowerCase();
+  const ft=($('evt-typ')||{value:''}).value;
+  const data=evenements.filter(e=>(!q||[e.nom,e.lieu,e.wilaya].join(' ').toLowerCase().includes(q))&&(!ft||e.type===ft));
+  const tc={'Congres':'b-pu','Journee scientifique':'b-bl','Formation':'b-te','Exposition':'b-pi','Autre':'b-dim'};
+  $('evt-list').innerHTML=data.map(evt=>{
+    const done=(evt.materiel||[]).filter(m=>m._done).length,tot=(evt.materiel||[]).length;
+    const pct=tot?Math.round(done/tot*100):0;
+    return `<div class="evt-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--purple)">${evt.id}</div>
+          <div style="font-size:14px;font-weight:700;color:#fff">${esc(evt.nom)}</div>
+          <div style="font-size:11px;color:var(--dim)">📍 ${esc(evt.lieu)} — ${esc(evt.wilaya)}</div>
+        </div>
+        <div style="text-align:right">
+          <span class="b ${tc[evt.type]||'b-dim'}">${esc(evt.type)}</span>
+          <div style="margin-top:4px">${sbadge(evt.statut)}</div>
+          <div style="margin-top:6px"><select class="ss" onchange="chgEvt(${evenements.indexOf(evt)},this)">${['En preparation','Planifie','Confirme','En cours','Termine','Annule'].map(s=>`<option ${evt.statut===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;font-size:11px">
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Dates</div><div>📅 ${evt.dateDebut}${evt.dateFin!==evt.dateDebut?` → ${evt.dateFin}`:''}</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Responsable</div><div>👤 ${esc(evt.responsable||'—')}</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Budget</div><div style="color:var(--cyan);font-weight:700">${(evt.budget||0).toLocaleString()} DA</div></div>
+        <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:2px">Materiel</div><div>${done}/${tot} pret</div></div>
+      </div>
+      ${tot?`<div class="prog-wrap"><div class="prog-lbl"><span>Preparation</span><span style="color:${pct===100?'var(--green)':pct>60?'var(--yellow)':'var(--orange)'}">${pct}%</span></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${pct===100?'var(--green)':pct>60?'var(--yellow)':'var(--orange)'}"></div></div></div>`:''}
+      <button class="btn btn-pu btn-sm" style="margin-top:8px" onclick="showEvtDetail(${evenements.indexOf(evt)})">📋 Checklist preparation</button>
+    </div>`;
+  }).join('');
+  setTimeout(()=>{['evt-q','evt-typ'].forEach(id=>{const el=$(id);if(el){el.addEventListener('input',renderEvt);el.addEventListener('change',renderEvt)}})},200);
+}
+function chgEvt(idx,sel){evenements[idx].statut=sel.value;updateBadges();toast(`${evenements[idx].id} → ${sel.value}`,'var(--purple)')}
+function showEvtDetail(idx){
+  const evt=evenements[idx];
+  $('detail-title').textContent=`🎪 Preparation — ${evt.nom}`;
+  const stcls={'Disponible':'b-gr','A louer':'b-ye','A preparer':'b-or','A imprimer':'b-or'};
+  $('detail-body').innerHTML=`
+    <div class="fgrid" style="margin-bottom:14px;font-size:12px">
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Lieu</div><div>📍 ${esc(evt.lieu)}</div></div>
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Dates</div><div>📅 ${evt.dateDebut} → ${evt.dateFin}</div></div>
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Responsable</div><div>👤 ${esc(evt.responsable)}</div></div>
+      <div><div style="color:var(--dim);font-size:9px;font-family:var(--mono);text-transform:uppercase;margin-bottom:3px">Budget</div><div style="color:var(--cyan);font-weight:700">${(evt.budget||0).toLocaleString()} DA</div></div>
+    </div>
+    <div class="sec-title">📦 Checklist materiel</div>
+    <div>${(evt.materiel||[]).map((m,mi)=>`
+      <div class="mat-item">
+        <div class="mat-chk ${m._done?'done':''}" onclick="toggleEvtMat(${idx},${mi},this)"></div>
+        <span class="mat-nm ${m._done?'done':''}" id="em-${idx}-${mi}">${esc(m.designation||m)}</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--dim);margin:0 8px">x${m.quantite||1}</span>
+        <span class="b ${stcls[m.statut]||'b-dim'}" style="font-size:9px">${esc(m.statut||'')}</span>
+        ${m.notes?`<span style="font-size:10px;color:var(--dim);margin-left:6px">${esc(m.notes)}</span>`:''}
+      </div>`).join('')}</div>`;
+  $('ov-detail').classList.add('on');
+}
+function toggleEvtMat(eIdx,mIdx,el){evenements[eIdx].materiel[mIdx]._done=!evenements[eIdx].materiel[mIdx]._done;el.classList.toggle('done');const nm=document.getElementById(`em-${eIdx}-${mIdx}`);if(nm)nm.classList.toggle('done');renderEvt()}
+
+// ── PAGES FILTREES ─────────────────────────────────────
+function renderUrgent(){$('t-urg2').innerHTML=demandes.filter(d=>d.urgence==='Urgent'&&d.statut!=='Resolu').map(d=>`<tr><td><span style="font-family:var(--mono);font-size:10px;color:var(--blue)">${d.id}</span></td><td><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${d.dt}</span></td><td style="font-weight:700;color:#fff">${esc(d.client)}</td><td>${d.equip?`<span class="b b-dim">${esc(d.equip)}</span>`:'—'}</td><td style="max-width:180px;font-size:11px;color:var(--dim)">${esc((d.resume||'').substring(0,70))}</td><td>${sbadge(d.statut)}</td><td><select class="ss" onchange="chgSav('${d.id}',this)">${['Nouveau','En traitement','Resolu','Annule'].map(s=>`<option ${d.statut===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--dim)">Aucune urgence ✅</td></tr>'}
+function renderEnCours(){$('t-enc').innerHTML=demandes.filter(d=>d.statut==='En traitement').map(d=>`<tr><td><span style="font-family:var(--mono);font-size:10px;color:var(--blue)">${d.id}</span></td><td><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${d.dt}</span></td><td style="font-weight:700;color:#fff">${esc(d.client)}</td><td>${d.equip?`<span class="b b-dim">${esc(d.equip)}</span>`:'—'}</td><td style="color:var(--cyan)">👤 ${esc(d.tech||'Non assigne')}</td><td style="font-size:11px;color:var(--dim)">${esc(d.notes||'—')}</td><td><select class="ss" onchange="chgSav('${d.id}',this)">${['Nouveau','En traitement','Resolu','Annule'].map(s=>`<option ${d.statut===s?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--dim)">Aucune demande en traitement</td></tr>'}
+function renderResolu(){$('t-res').innerHTML=demandes.filter(d=>d.statut==='Resolu').map(d=>`<tr><td><span style="font-family:var(--mono);font-size:10px;color:var(--blue)">${d.id}</span></td><td><span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${d.dt}</span></td><td style="font-weight:700;color:#fff">${esc(d.client)}</td><td>${d.equip?`<span class="b b-dim">${esc(d.equip)}</span>`:'—'}</td><td style="color:var(--green)">👤 ${esc(d.tech||'—')}</td><td style="font-size:11px;color:var(--dim)">${esc(d.notes||'—')}</td></tr>`).join('')||'<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--dim)">Aucune demande resolue</td></tr>'}
+
+// ── FICHE SAV ──────────────────────────────────────────
+function showSavFiche(id){
+  const d=demandes.find(x=>x.id===id);if(!d)return;
+  $('fiche-title').textContent=`Fiche ${d.id} — ${d.client}`;
+  $('fiche-body').innerHTML=`
+    <div class="fsec"><div class="fst">Informations SAV</div>
+      <div class="frow"><span class="fk">ID</span><span class="fv" style="color:var(--blue);font-family:var(--mono)">${d.id}</span></div>
+      <div class="frow"><span class="fk">Date</span><span class="fv">${d.dt}</span></div>
+      <div class="frow"><span class="fk">Source</span><span class="fv">${d.src}</span></div>
+      <div class="frow"><span class="fk">Client</span><span class="fv" style="color:#fff;font-size:13px">${esc(d.client)}</span></div>
+      <div class="frow"><span class="fk">Localisation</span><span class="fv">📍 ${esc(d.loc||'—')}</span></div>
+      <div class="frow"><span class="fk">Equipement</span><span class="fv">🔧 ${esc(d.equip||'—')}</span></div>
+      <div class="frow"><span class="fk">Type</span><span class="fv">${esc(d.type||'—')}</span></div>
+      <div class="frow"><span class="fk">Urgence</span><span class="fv">${ubadge(d.urgence)}</span></div>
+      <div class="frow"><span class="fk">Statut</span><span class="fv">${sbadge(d.statut)}</span></div>
+      <div class="frow"><span class="fk">Technicien</span><span class="fv">👤 ${esc(d.tech||'Non assigne')}</span></div>
+      <div class="frow"><span class="fk">Notes / Email</span><span class="fv">${esc(d.notes||'—')}</span></div>
+      <div class="frow"><span class="fk">Message recu</span><span class="fv" style="font-size:10px">${esc(d.resume||'—')}</span></div>
+    </div>
+    <select class="ss" onchange="chgSav('${d.id}',this)" style="width:100%">${['Nouveau','En traitement','Resolu','Annule','En attente'].map(s=>`<option ${d.statut===s?'selected':''}>${s}</option>`).join('')}</select>`;
+  $('ov-fiche').classList.add('on');
+}
+
+// ── AJOUTER ────────────────────────────────────────────
+function openAdd(type){
+  // Populate selects
+  ['a-tec','e-resp'].forEach(id=>{const el=$(id);if(el){el.innerHTML=(id==='e-resp'?'<option value="">Choisir</option>':'<option value="">Non assigne</option>')+techniciens.map(t=>`<option>${t}</option>`).join('')}});
+  const savSel=$('i-sav');if(savSel)savSel.innerHTML='<option value="">Aucun</option>'+demandes.filter(d=>d.statut!=='Resolu').map(d=>`<option>${d.id} — ${d.client}</option>`).join('');
+  const apSav=$('ap-sav');if(apSav)apSav.innerHTML='<option value="">Aucun</option>'+demandes.map(d=>`<option value="${d.id}">${d.id} — ${d.client}</option>`).join('');
+  const apPie=$('ap-pie');if(apPie)apPie.innerHTML='<option value="">Choisir piece...</option>'+stock.map(s=>`<option value="${s.id}">${s.designation} (${s.ref}) — Stock: ${s.qte}</option>`).join('');
+  cm('ov-sav');cm('ov-piece');cm('ov-appro');cm('ov-ins');cm('ov-evt');
+  const map={sav:'ov-sav',piece:'ov-piece',appro:'ov-appro',ins:'ov-ins',evt:'ov-evt'};
+  if(map[type])$(map[type]).classList.add('on');
+}
+
+// Auto-fill appro from piece selection
+setTimeout(()=>{
+  const ps=$('ap-pie');
+  if(ps)ps.addEventListener('change',function(){
+    const p=stock.find(s=>s.id===this.value);
+    if(p){$('ap-fou').value=p.fournisseur||'';$('ap-pri').value=p.prix||0;}
+  });
+},500);
+
+// Compteurs — initialisés à 1, recalculés après chargement des données dans recalcCounters()
+let savCtr=1,insCtr=1,evtCtr=1,stkCtr=1,appCtr=1,atelCtr=1;
+
+function saveSav(){
+  const d={id:`SAV-${String(savCtr++).padStart(3,'0')}`,dt:now(),src:$('a-src').value,client:$('a-cli').value.trim(),loc:$('a-loc').value.trim(),equip:$('a-eq').value.trim(),type:$('a-typ').value,resume:$('a-res').value.trim(),urgence:$('a-urg').value,statut:'Nouveau',tech:$('a-tec').value,notes:$('a-not').value.trim()};
+  demandes.unshift(d);cm('ov-sav');['a-cli','a-loc','a-eq','a-res','a-not'].forEach(id=>{$(id).value=''});updateBadges();renderDash();toast(`✅ ${d.id} enregistre`);
+}
+
+function savePiece(){
+  const p={id:`PIC-${String(stkCtr++).padStart(3,'0')}`,ref:$('p-ref').value.trim(),designation:$('p-des').value.trim(),equip:$('p-eq').value.trim(),qte:parseInt($('p-qte').value)||0,seuil:parseInt($('p-seu').value)||1,prix:parseInt($('p-pri').value)||0,fournisseur:$('p-fou').value.trim(),notes:$('p-not').value.trim()};
+  stock.push(p);cm('ov-piece');['p-ref','p-des','p-eq','p-fou','p-not'].forEach(id=>{$(id).value=''});$('p-qte').value='0';$('p-seu').value='1';$('p-pri').value='0';
+  updateBadges();renderDash();toast(`✅ ${p.designation} ajoute au stock`,'var(--orange)');
+}
+
+function saveAppro(){
+  const pieceId=$('ap-pie').value;
+  const piece=stock.find(s=>s.id===pieceId);
+  const dco=$('ap-dco').value;const dlv=$('ap-dlv').value;
+  const a={
+    id:`APP-${String(appCtr++).padStart(3,'0')}`,dt:todayFR(),
+    lieSav:$('ap-sav').value,liePiece:pieceId,
+    designation:piece?piece.designation:$('ap-pie').options[$('ap-pie').selectedIndex].text,
+    ref:piece?piece.ref:'',
+    qte:parseInt($('ap-qte').value)||1,fournisseur:$('ap-fou').value.trim(),
+    statut:$('ap-sta').value,
+    dateCommande:dco?dco.split('-').reverse().join('/'):'',
+    dateLivraisonPrevue:dlv?dlv.split('-').reverse().join('/'):'',
+    prixUnit:parseInt($('ap-pri').value)||0,notes:$('ap-not').value.trim()
+  };
+  appro.unshift(a);cm('ov-appro');['ap-fou','ap-not'].forEach(id=>{$(id).value=''});$('ap-qte').value='1';$('ap-pri').value='0';$('ap-dco').value='';$('ap-dlv').value='';
+  updateBadges();renderDash();toast(`✅ ${a.id} enregistre`,'var(--yellow)');
+}
+
+function saveIns(){
+  const mat=$('i-mat').value.split('\n').filter(Boolean).map(l=>({designation:l.trim(),_done:false}));
+  const dt1=$('i-dt1').value.split('-').reverse().join('/');
+  const dt2=$('i-dt2').value?$('i-dt2').value.split('-').reverse().join('/'):dt1;
+  const ins={id:`INS-${String(insCtr++).padStart(3,'0')}`,dateDebut:dt1,dateFin:dt2,client:$('i-cli').value.trim(),wilaya:$('i-wil').value.trim(),adresse:$('i-adr').value.trim(),equipements:$('i-eq').value.split(',').map(e=>e.trim()).filter(Boolean),techniciens:$('i-tec').value.split(',').map(t=>t.trim()).filter(Boolean),lieSav:$('i-sav').value,statut:'Planifie',type:$('i-typ').value,notes:$('i-not').value.trim(),materiel:mat};
+  installations.unshift(ins);cm('ov-ins');['i-cli','i-wil','i-adr','i-eq','i-tec','i-not','i-mat'].forEach(id=>{$(id).value=''});updateBadges();renderDash();toast(`✅ ${ins.id} planifie`,'var(--teal)');
+}
+
+function saveEvt(){
+  const mat=$('e-mat').value.split('\n').filter(Boolean).map(l=>{const p=l.split('|');return{designation:(p[0]||l).trim(),quantite:parseInt(p[1])||1,statut:'A preparer',notes:'',_done:false}});
+  const dt1=$('e-dt1').value.split('-').reverse().join('/');
+  const dt2=$('e-dt2').value?$('e-dt2').value.split('-').reverse().join('/'):dt1;
+  const evt={id:`EVT-${String(evtCtr++).padStart(3,'0')}`,nom:$('e-nom').value.trim(),type:$('e-typ').value,dateDebut:dt1,dateFin:dt2,lieu:$('e-lieu').value.trim(),wilaya:$('e-wil').value.trim(),responsable:$('e-resp').value,statut:'En preparation',budget:parseInt($('e-bud').value)||0,notes:$('e-not').value.trim(),materiel:mat};
+  evenements.unshift(evt);cm('ov-evt');['e-nom','e-lieu','e-wil','e-not','e-mat','e-bud'].forEach(id=>{$(id).value=''});updateBadges();renderDash();toast(`✅ ${evt.id} cree`,'var(--purple)');
+}
+
+// ── CSV ────────────────────────────────────────────────
+function exportCSV(){
+  const h='ID,Date,Source,Client,Localisation,Equipement,Type,Resume,Urgence,Statut,Technicien,Notes';
+  const rows=demandes.map(d=>[d.id,d.dt,d.src,d.client,d.loc||'',d.equip||'',d.type||'',`"${d.resume||''}"`,d.urgence,d.statut,d.tech||'',d.notes||''].join(','));
+  const blob=new Blob(['\uFEFF'+[h,...rows].join('\n')],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`SAV_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+}
+
+// ── ATELIER ────────────────────────────────────────────
+function renderAtelier(){
+  const q=($('atel-q')||{value:''}).value.toLowerCase();
+  const fs=($('atel-sta')||{value:''}).value;
+  const ft=($('atel-tec')||{value:''}).value;
+
+  // Remplir filtre techniciens
+  const tecSel=$('atel-tec');
+  if(tecSel&&tecSel.options.length<=1){
+    const tecs=[...new Set((atelier||[]).map(a=>a.tech).filter(Boolean))];
+    tecs.forEach(t=>{const o=document.createElement('option');o.value=t;o.textContent=t;tecSel.appendChild(o)});
+  }
+
+  const now=new Date();
+  function joursDepuis(dt){
+    if(!dt)return 0;
+    const p=dt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if(!p)return 0;
+    const d=new Date(p[3],p[2]-1,p[1]);
+    return Math.floor((now-d)/(1000*3600*24));
+  }
+
+  const data=(atelier||[]).filter(a=>{
+    const mq=!q||[a.client,a.equip,a.tech||'',a.raison||''].join(' ').toLowerCase().includes(q);
+    return mq&&(!fs||a.statut===fs)&&(!ft||a.tech===ft);
+  });
+
+  // Alertes
+  const oublies=(atelier||[]).filter(a=>a.statut!=='Rendu'&&joursDepuis(a.dateEntree)>7);
+  const sansTech=(atelier||[]).filter(a=>!a.tech&&a.statut!=='Rendu');
+  const attentePiece=(atelier||[]).filter(a=>a.statut==='En attente pièce');
+  const prets=(atelier||[]).filter(a=>a.statut==='Prêt à rendre');
+
+  let alertsHtml='';
+  if(oublies.length) alertsHtml+=`<div class="alert-bar">⏰ ${oublies.length} appareil(s) en atelier depuis plus de 7 jours : ${oublies.map(a=>`<strong>${a.equip} — ${a.client}</strong>`).join(', ')}</div>`;
+  if(sansTech.length) alertsHtml+=`<div class="alert-bar" style="border-color:rgba(251,191,36,.3);color:var(--yellow);background:rgba(251,191,36,.07)">👤 ${sansTech.length} appareil(s) sans technicien assigné</div>`;
+  if(attentePiece.length) alertsHtml+=`<div class="alert-bar" style="border-color:rgba(251,146,60,.3);color:var(--orange);background:rgba(251,146,60,.07)">📦 ${attentePiece.length} appareil(s) en attente de pièce</div>`;
+  if(prets.length) alertsHtml+=`<div class="alert-bar" style="border-color:rgba(52,211,153,.3);color:var(--green);background:rgba(52,211,153,.07)">✅ ${prets.length} appareil(s) prêt(s) à rendre au client</div>`;
+  $('atel-alerts').innerHTML=alertsHtml;
+
+  const statusColor={
+    'En réparation':'b-or',
+    'En attente pièce':'b-ye',
+    'Prêt à rendre':'b-gr',
+    'Rendu':'b-dim'
+  };
+
+  $('t-atel').innerHTML=data.map(a=>{
+    const jours=joursDepuis(a.dateEntree);
+    const joursColor=jours>7?'var(--red)':jours>3?'var(--yellow)':'var(--dim)';
+    const pieceInfo=a.liePiece?(appro||[]).find(ap=>ap.id===a.liePiece):null;
+    const savInfo=a.lieSav?(demandes||[]).find(d=>d.id===a.lieSav):null;
+    return `<tr>
+      <td><span style="font-family:var(--mono);font-size:10px;color:var(--orange);font-weight:600">${a.id}</span></td>
+      <td>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--dim)">${a.dateEntree||'—'}</span>
+        <div style="font-family:var(--mono);font-size:10px;color:${joursColor};margin-top:2px">⏱ ${jours}j</div>
+      </td>
+      <td>
+        <div style="font-weight:700;color:#fff">${esc(a.client||'—')}</div>
+        ${savInfo?`<div style="font-size:10px;color:var(--blue)">${savInfo.id}</div>`:''}
+      </td>
+      <td><span class="b b-dim">🔧 ${esc(a.equip||'—')}</span></td>
+      <td><span class="b b-cy" style="font-size:10px">${esc(a.raison||'—')}</span></td>
+      <td>
+        <select class="ss" style="min-width:100px" onchange="chgAtelTech('${a.id}',this)">
+          <option value="">Non assigné</option>
+          ${techniciens.map(t=>`<option ${a.tech===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        ${pieceInfo
+          ? `<span class="b b-ye" style="font-size:10px" title="${esc(pieceInfo.designation)}">${pieceInfo.id}</span>
+             <div style="font-size:10px;color:var(--dim);margin-top:2px">${esc((pieceInfo.designation||'').substring(0,18))}</div>`
+          : a.liePiece?`<span class="b b-dim" style="font-size:10px">${a.liePiece}</span>`:'<span style="color:var(--dim);font-size:11px">—</span>'}
+      </td>
+      <td>
+        <span style="font-family:var(--mono);font-size:12px;color:${joursColor};font-weight:700">${jours}j</span>
+      </td>
+      <td>
+        <select class="ss" onchange="chgAtelStat('${a.id}',this)">
+          ${['En réparation','En attente pièce','Prêt à rendre','Rendu'].map(s=>`<option ${a.statut===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <button class="btn btn-o btn-sm" onclick="showAtelFiche('${a.id}')" style="padding:3px 7px">🔍</button>
+      </td>
+    </tr>`;
+  }).join('')||`<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--dim);font-family:var(--mono);font-size:11px">Aucun appareil en atelier ✅</td></tr>`;
+
+  setTimeout(()=>{
+    ['atel-q','atel-sta','atel-tec'].forEach(id=>{
+      const el=$(id);if(el){el.addEventListener('input',renderAtelier);el.addEventListener('change',renderAtelier);}
+    });
+  },200);
+}
+
+function chgAtelStat(id,sel){
+  const a=(atelier||[]).find(x=>x.id===id);
+  if(!a)return;
+  a.statut=sel.value;
+  if(sel.value==='Rendu')a.dateSortie=todayFR();
+  updateBadges();scheduleSave();toast(`${id} → ${sel.value}`,'var(--orange)');
+}
+function chgAtelTech(id,sel){
+  const a=(atelier||[]).find(x=>x.id===id);
+  if(!a)return;
+  a.tech=sel.value;
+  scheduleSave();toast(`${id} → ${sel.value||'Non assigné'}`,'var(--cyan)');
+}
+function showAtelFiche(id){
+  const a=(atelier||[]).find(x=>x.id===id);if(!a)return;
+  const now=new Date();
+  function joursDepuis(dt){
+    if(!dt)return 0;
+    const p=dt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    if(!p)return 0;
+    return Math.floor((now-new Date(p[3],p[2]-1,p[1]))/(1000*3600*24));
+  }
+  const jours=joursDepuis(a.dateEntree);
+  const pieceInfo=a.liePiece?(appro||[]).find(ap=>ap.id===a.liePiece):null;
+  $('fiche-title').textContent=`Fiche Atelier ${a.id} — ${a.client}`;
+  $('fiche-body').innerHTML=`
+    <div class="fsec"><div class="fst">Appareil</div>
+      <div class="frow"><span class="fk">ID</span><span class="fv" style="color:var(--orange);font-family:var(--mono)">${a.id}</span></div>
+      <div class="frow"><span class="fk">Client</span><span class="fv" style="color:#fff;font-size:13px">${esc(a.client)}</span></div>
+      <div class="frow"><span class="fk">Équipement</span><span class="fv">🔧 ${esc(a.equip)}</span></div>
+      <div class="frow"><span class="fk">Raison</span><span class="fv">${esc(a.raison||'—')}</span></div>
+      <div class="frow"><span class="fk">Date entrée</span><span class="fv">${a.dateEntree||'—'}</span></div>
+      <div class="frow"><span class="fk">Durée atelier</span><span class="fv" style="color:${jours>7?'var(--red)':jours>3?'var(--yellow)':'var(--green)'}">⏱ ${jours} jour(s)</span></div>
+      <div class="frow"><span class="fk">Technicien</span><span class="fv">👤 ${esc(a.tech||'Non assigné')}</span></div>
+      <div class="frow"><span class="fk">Statut</span><span class="fv">${sbadge(a.statut)}</span></div>
+      ${a.lieSav?`<div class="frow"><span class="fk">SAV lié</span><span class="fv" style="color:var(--blue);font-family:var(--mono)">${a.lieSav}</span></div>`:''}
+      ${pieceInfo?`<div class="frow"><span class="fk">Pièce attendue</span><span class="fv"><span class="b b-ye">${pieceInfo.id}</span> ${esc(pieceInfo.designation)}<br><span style="font-size:10px;color:var(--dim)">Statut : ${pieceInfo.statut}</span></span></div>`:''}
+      ${a.notes?`<div class="frow"><span class="fk">Notes</span><span class="fv" style="font-size:11px">${esc(a.notes)}</span></div>`:''}
+    </div>
+    <select class="ss" onchange="chgAtelStat('${a.id}',this)" style="width:100%;margin-bottom:8px">
+      ${['En réparation','En attente pièce','Prêt à rendre','Rendu'].map(s=>`<option ${a.statut===s?'selected':''}>${s}</option>`).join('')}
+    </select>`;
+  $('ov-fiche').classList.add('on');
+}
+
+// ── ANALYTICS ─────────────────────────────────────────
+function renderAnalytics(){
+  const el=$('analytics-content');if(!el)return;
+
+  // ── SAV KPIs ──
+  const total=demandes.length;
+  const resolus=demandes.filter(d=>d.statut==='Resolu').length;
+  const tauxResol=total?Math.round(resolus/total*100):0;
+
+  // Délai moyen : parse dd/mm/yyyy hh:mm
+  function parseDT(s){
+    if(!s)return null;
+    const p=s.match(/(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/);
+    if(!p)return null;
+    return new Date(p[3],p[2]-1,p[1],p[4],p[5]);
+  }
+  const resolvedWithDates=demandes.filter(d=>d.statut==='Resolu'&&d.dt);
+  const avgDelai=resolvedWithDates.length?
+    Math.round(resolvedWithDates.reduce((s,d)=>{
+      const dt=parseDT(d.dt);
+      const now2=new Date();
+      return s+(dt?(now2-dt)/(1000*3600):0);
+    },0)/resolvedWithDates.length):0;
+
+  // SAV par wilaya
+  const byWilaya={};
+  demandes.forEach(d=>{const w=d.loc||'Non précisé';byWilaya[w]=(byWilaya[w]||0)+1;});
+  const wilayaSorted=Object.entries(byWilaya).sort((a,b)=>b[1]-a[1]);
+
+  // ── STOCK KPIs ──
+  const valeurTotale=stock.reduce((s,p)=>s+(p.qte||0)*(p.prix||0),0);
+  const coutAppro=appro.filter(a=>a.statut!=='Annule').reduce((s,a)=>s+(a.prixUnit||0)*(a.qte||0),0);
+  const ruptures=stock.filter(s=>s.qte<=s.seuil);
+  const ruptureCount=ruptures.length;
+  const totalMouvements=appro.filter(a=>a.statut==='Livre').reduce((s,a)=>s+(a.qte||0),0);
+  const tauxRotation=stock.length?Math.round((totalMouvements/Math.max(stock.reduce((s,p)=>s+(p.qte||0),0),1))*100):0;
+
+  // ── COMMERCIAL KPIs ──
+  const byEquip={};
+  demandes.forEach(d=>{if(d.equip){byEquip[d.equip]=(byEquip[d.equip]||0)+1;}});
+  const top5Equip=Object.entries(byEquip).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  const budgetEvt=evenements.reduce((s,e)=>s+(e.budget||0),0);
+
+  // Installations par mois
+  const byMonth={};
+  installations.forEach(i=>{
+    if(i.dateDebut){const p=i.dateDebut.match(/\d{2}\/(\d{2})\/(\d{4})/);if(p)byMonth[`${p[2]}-${p[1]}`]=(byMonth[`${p[2]}-${p[1]}`]||0)+1;}
+  });
+  const monthsSorted=Object.entries(byMonth).sort((a,b)=>a[0].localeCompare(b[0])).slice(-6);
+  const monthLabels=['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'];
+
+  const caInterventions=demandes.filter(d=>['Intervention','Panne','Calibrage'].includes(d.type)).length*15000;
+
+  // ── render ──
+  const maxWilaya=wilayaSorted[0]?wilayaSorted[0][1]:1;
+  const maxEquip=top5Equip[0]?top5Equip[0][1]:1;
+  const maxMonth=monthsSorted.length?Math.max(...monthsSorted.map(m=>m[1])):1;
+
+  function bar(v,max,color){const pct=Math.round(v/max*100);return`<div style="height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;flex:1"><div style="height:100%;width:${pct}%;background:${color};border-radius:3px;transition:width .5s ease"></div></div>`;}
+
+  el.innerHTML=`
+  <!-- SAV KPIs -->
+  <div style="margin-bottom:6px;font-size:9px;font-family:var(--mono);letter-spacing:.18em;color:var(--cyan);text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid var(--bdr)">── Indicateurs SAV ──────────────────────────────────</div>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px">
+    <div class="kpi bl" style="cursor:default">
+      <div class="kl">Délai moyen traitement</div>
+      <div class="kv">${avgDelai}<span style="font-size:14px;font-weight:400;color:var(--dim)">h</span></div>
+      <div class="ks">Basé sur ${resolvedWithDates.length} SAV résolus</div>
+      <div class="ki">⏱️</div>
+    </div>
+    <div class="kpi gr" style="cursor:default">
+      <div class="kl">Taux de résolution</div>
+      <div class="kv">${tauxResol}<span style="font-size:14px;font-weight:400;color:var(--dim)">%</span></div>
+      <div class="ks">${resolus} résolus / ${total} total</div>
+      <div class="ki">✅</div>
+      <div style="margin-top:10px;height:4px;background:var(--bg2);border-radius:2px;overflow:hidden"><div style="height:100%;width:${tauxResol}%;background:var(--green);border-radius:2px;transition:width .5s"></div></div>
+    </div>
+    <div class="panel" style="padding:0;background:var(--bg3);border:1px solid var(--bdr);border-radius:10px;overflow:hidden;position:relative">
+      <div style="padding:15px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px">
+        <span style="font-size:9px;font-family:var(--mono);letter-spacing:.1em;color:var(--dim);text-transform:uppercase">SAV par Wilaya</span>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--yellow);margin-left:auto">${wilayaSorted.length} wilayas</span>
+      </div>
+      <div style="padding:12px 15px;max-height:160px;overflow-y:auto">
+        ${wilayaSorted.map(([w,c])=>`
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:7px">
+            <span style="font-size:11px;color:var(--text);min-width:90px;font-weight:600">📍 ${w}</span>
+            ${bar(c,maxWilaya,'var(--yellow)')}
+            <span style="font-family:var(--mono);font-size:11px;color:var(--yellow);min-width:16px;text-align:right">${c}</span>
+          </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- STOCK KPIs -->
+  <div style="margin-bottom:6px;font-size:9px;font-family:var(--mono);letter-spacing:.18em;color:var(--orange);text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid var(--bdr)">── Indicateurs Stock & Appro ────────────────────────</div>
+  <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+    <div class="kpi te" style="cursor:default">
+      <div class="kl">Valeur totale stock</div>
+      <div class="kv" style="font-size:18px">${(valeurTotale/1000).toFixed(0)}<span style="font-size:12px;font-weight:400;color:var(--dim)">k DA</span></div>
+      <div class="ks">${stock.length} références</div>
+      <div class="ki">🗄️</div>
+    </div>
+    <div class="kpi ye" style="cursor:default">
+      <div class="kl">Coût total appro</div>
+      <div class="kv" style="font-size:18px">${(coutAppro/1000).toFixed(0)}<span style="font-size:12px;font-weight:400;color:var(--dim)">k DA</span></div>
+      <div class="ks">${appro.filter(a=>a.statut!=='Annule').length} commandes</div>
+      <div class="ki">📦</div>
+    </div>
+    <div class="kpi re" style="cursor:default">
+      <div class="kl">Pièces en rupture</div>
+      <div class="kv">${ruptureCount}</div>
+      <div class="ks">${ruptures.map(r=>r.designation.split(' ')[0]).join(', ')||'Aucune'}</div>
+      <div class="ki">⚠️</div>
+    </div>
+    <div class="kpi pu" style="cursor:default">
+      <div class="kl">Taux rotation stock</div>
+      <div class="kv">${tauxRotation}<span style="font-size:14px;font-weight:400;color:var(--dim)">%</span></div>
+      <div class="ks">${totalMouvements} unités livrées</div>
+      <div class="ki">🔄</div>
+    </div>
+  </div>
+
+  <!-- COMMERCIAL KPIs -->
+  <div style="margin-bottom:6px;font-size:9px;font-family:var(--mono);letter-spacing:.18em;color:var(--pink);text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid var(--bdr)">── Indicateurs Commercial & Performance ─────────────</div>
+  <div class="dg3" style="margin-bottom:20px">
+    <div class="panel" style="background:var(--bg3)">
+      <div class="ph"><div class="pt">🔧 SAV par équipement — Top 5</div></div>
+      <div class="pb">
+        ${top5Equip.map(([eq,c],i)=>`
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <span style="font-family:var(--mono);font-size:9px;color:var(--dim);min-width:14px">${i+1}</span>
+            <span style="font-size:11px;font-weight:700;color:#fff;min-width:100px">${eq}</span>
+            ${bar(c,maxEquip,'var(--blue)')}
+            <span style="font-family:var(--mono);font-size:11px;color:var(--blue);min-width:20px;text-align:right">${c}</span>
+          </div>`).join('')||'<div style="color:var(--dim);font-size:11px">Aucune donnée</div>'}
+      </div>
+    </div>
+    <div class="panel" style="background:var(--bg3)">
+      <div class="ph"><div class="pt">📅 Installations par mois</div></div>
+      <div class="pb">
+        <div style="display:flex;align-items:flex-end;gap:8px;height:100px;padding-top:10px">
+          ${monthsSorted.map(([ym,c])=>{
+            const [y,m]=ym.split('-');
+            const pct=Math.round(c/maxMonth*100);
+            return`<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1">
+              <span style="font-family:var(--mono);font-size:9px;color:var(--teal)">${c}</span>
+              <div style="width:100%;border-radius:3px 3px 0 0;background:var(--teal);height:${pct}px;min-height:4px;transition:height .5s;opacity:.85"></div>
+              <span style="font-size:9px;color:var(--dim);font-family:var(--mono)">${monthLabels[parseInt(m)-1]}</span>
+            </div>`;}).join('')||'<div style="color:var(--dim);font-size:11px">Aucune donnée</div>'}
+        </div>
+        <div style="margin-top:12px;border-top:1px solid var(--bdr);padding-top:10px;display:flex;justify-content:space-between;font-size:10px;font-family:var(--mono)">
+          <span style="color:var(--dim)">Total installations</span>
+          <span style="color:var(--teal);font-weight:700">${installations.length}</span>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="background:var(--bg3)">
+      <div class="ph"><div class="pt">💼 Indicateurs commerciaux</div></div>
+      <div class="pb">
+        <div class="ditem">
+          <span style="font-size:11px;color:var(--dim)">Budget événements total</span>
+          <span style="font-family:var(--mono);font-weight:700;color:var(--purple)">${fmtDA(budgetEvt)}</span>
+        </div>
+        <div class="ditem">
+          <span style="font-size:11px;color:var(--dim)">Événements actifs</span>
+          <span style="font-family:var(--mono);font-weight:700;color:var(--purple)">${evenements.filter(e=>e.statut!=='Termine').length}</span>
+        </div>
+        <div class="ditem">
+          <span style="font-size:11px;color:var(--dim)">CA interventions (est.)</span>
+          <span style="font-family:var(--mono);font-weight:700;color:var(--green)">${fmtDA(caInterventions)}</span>
+        </div>
+        <div class="ditem">
+          <span style="font-size:11px;color:var(--dim)">Techniciens actifs</span>
+          <span style="font-family:var(--mono);font-weight:700;color:var(--cyan)">${techniciens.length}</span>
+        </div>
+        <div class="ditem">
+          <span style="font-size:11px;color:var(--dim)">Clients uniques</span>
+          <span style="font-family:var(--mono);font-weight:700;color:var(--blue)">${new Set(demandes.map(d=>d.client).filter(Boolean)).size}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  `;
+}
+
+
+// ══════════════════════════════════════════════════════
+// PERSISTANCE — Google Drive API (sans serveur)
+// Chaque modification sauvegarde data.json dans Drive
+// ══════════════════════════════════════════════════════
+
+const GDRIVE_CLIENT_ID = '1021386711310-j4jq8lmpnmo9mjqme6k247br7fi99qs8.apps.googleusercontent.com';
+const GDRIVE_FILE_ID   = '152HiSiWMH1M-ymYtF1PxW4IU6Oiw8pP1';
+const GDRIVE_SCOPES    = 'https://www.googleapis.com/auth/drive.file';
+
+let gdriveReady  = false;   // true quand l'API est chargée
+let gdriveAuthed = false;   // true quand l'utilisateur est connecté
+let tokenClient  = null;
+let saveTimer    = null;
+
+// ── Indicateur visuel ─────────────────────────────────
+
+let _connBadge = null;
+function getConnBadge(){
+  if(_connBadge) return _connBadge;
+  const sb = document.querySelector('.sb');
+  if(!sb) return null;
+  _connBadge = document.createElement('div');
+  _connBadge.style.cssText = 'margin-top:6px;text-align:center;font-family:var(--mono);font-size:9px;padding:4px 8px;border-radius:5px;transition:all .3s;cursor:pointer';
+  _connBadge.onclick = () => { if(!gdriveAuthed) requestGDriveAuth(); };
+  sb.appendChild(_connBadge);
+  return _connBadge;
+}
+
+function setConnStatus(state, msg){
+  const b = getConnBadge();
+  if(!b) return;
+  const styles = {
+    'ok':      'color:var(--green)',
+    'saving':  'color:var(--cyan)',
+    'offline': 'color:var(--yellow)',
+    'error':   'color:var(--red)',
+    'login':   'color:var(--blue)'
+  };
+  b.style.cssText += ';' + (styles[state]||'');
+  const icons = { ok:'●', saving:'↑', offline:'○', error:'✕', login:'🔑' };
+  b.innerHTML = `<span style="${styles[state]||''}">${icons[state]||'●'} ${msg}</span>`;
+}
+
+// ── Chargement de la bibliothèque Google Identity ─────
+
+function loadGoogleAPIs(){
+  return new Promise(resolve => {
+    // Charger Google Identity Services
+    const gis = document.createElement('script');
+    gis.src = 'https://accounts.google.com/gsi/client';
+    gis.onload = resolve;
+    document.head.appendChild(gis);
+  });
+}
+
+async function initGDrive(){
+  setConnStatus('offline','Connexion...');
+  await loadGoogleAPIs();
+
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GDRIVE_CLIENT_ID,
+    scope: GDRIVE_SCOPES,
+    callback: async (resp) => {
+      if(resp.error){ setConnStatus('error','Erreur auth'); return; }
+      gdriveAuthed = true;
+      setConnStatus('ok','Drive connecté');
+      await loadFromDrive();
+    }
+  });
+
+  gdriveReady = true;
+
+  // Essayer silencieusement (si déjà connecté)
+  tokenClient.requestAccessToken({ prompt: '' });
+}
+
+function requestGDriveAuth(){
+  if(!gdriveReady){ toast('API Google non chargée','var(--red)'); return; }
+  tokenClient.requestAccessToken({ prompt: 'consent' });
+}
+
+// ── Lecture depuis Drive ──────────────────────────────
+
+async function loadFromDrive(){
+  try{
+    const r = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${GDRIVE_FILE_ID}?alt=media`,
+      { headers: { Authorization: 'Bearer ' + gapi_token() } }
+    );
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const d = await r.json();
+
+    if(d.demandes)      demandes.splice(0,demandes.length,...d.demandes);
+    if(d.stock)         stock.splice(0,stock.length,...d.stock);
+    if(d.appro)         appro.splice(0,appro.length,...d.appro);
+    if(d.installations) installations.splice(0,installations.length,...d.installations);
+    if(d.evenements)    evenements.splice(0,evenements.length,...d.evenements);
+    if(d.techniciens)   techniciens.splice(0,techniciens.length,...d.techniciens);
+    if(d.atelier)       atelier.splice(0,atelier.length,...d.atelier);
+
+    lsFallbackSave();
+    recalcCounters();
+    updateBadges();
+    renderDash();
+    toast('☁️ Données chargées depuis Drive','var(--green)');
+    setConnStatus('ok','Drive connecté');
+  }catch(e){
+    console.warn('Drive load error:', e);
+    setConnStatus('error','Erreur lecture');
+    // Fallback localStorage
+    const cached = lsFallbackLoad();
+    recalcCounters();
+    updateBadges();
+    renderDash();
+    if(cached) toast('📦 Mode cache local','var(--yellow)');
+  }
+}
+
+// ── Sauvegarde vers Drive ─────────────────────────────
+
+function gapi_token(){
+  // Récupérer le token depuis le tokenClient (Google Identity Services)
+  return window.__gdrive_access_token || '';
+}
+
+async function saveToDrive(){
+  if(!gdriveAuthed){
+    lsFallbackSave();
+    return;
+  }
+  setConnStatus('saving','Sauvegarde...');
+  const payload = {demandes,stock,appro,installations,evenements,techniciens,atelier};
+  const body = JSON.stringify(payload, null, 2);
+
+  try{
+    const r = await fetch(
+      `https://www.googleapis.com/upload/drive/v3/files/${GDRIVE_FILE_ID}?uploadType=media`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Authorization': 'Bearer ' + gapi_token(),
+          'Content-Type': 'application/json'
+        },
+        body
+      }
+    );
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    lsFallbackSave();
+    setConnStatus('ok','Drive connecté');
+  }catch(e){
+    console.warn('Drive save error:', e);
+    lsFallbackSave();
+    setConnStatus('error','Erreur sauvegarde');
+    toast('⚠️ Sauvegarde Drive échouée — cache local OK','var(--orange)');
+  }
+}
+
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveToDrive, 600);
+}
+
+// ── Intercepter le token Google ───────────────────────
+// Google Identity Services appelle callback avec le token,
+// mais ne l'expose pas directement → on le capture via XMLHttpRequest
+
+const _origOpen = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function(...args){ this._url = args[1]; return _origOpen.apply(this, args); };
+const _origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
+XMLHttpRequest.prototype.setRequestHeader = function(name, value){
+  if(name === 'Authorization' && value.startsWith('Bearer ')){
+    window.__gdrive_access_token = value.slice(7);
+  }
+  return _origSetHeader.apply(this, arguments);
+};
+
+// Aussi intercepter fetch
+const _origFetch = window.fetch;
+window.fetch = function(input, init={}) {
+  if(init.headers){
+    const h = init.headers instanceof Headers ? init.headers : new Headers(init.headers);
+    const auth = h.get('Authorization');
+    if(auth && auth.startsWith('Bearer ')){
+      window.__gdrive_access_token = auth.slice(7);
+    }
+  }
+  return _origFetch.apply(this, arguments);
+};
+
+// ── Fallback localStorage ─────────────────────────────
+
+function lsFallbackSave(){
+  try{
+    const payload = {demandes,stock,appro,installations,evenements,techniciens,atelier};
+    localStorage.setItem('sav_data', JSON.stringify(payload));
+  }catch(e){}
+}
+
+function lsFallbackLoad(){
+  try{
+    const raw = localStorage.getItem('sav_data');
+    if(!raw) return false;
+    const d = JSON.parse(raw);
+    if(d.demandes)      demandes.splice(0,demandes.length,...d.demandes);
+    if(d.stock)         stock.splice(0,stock.length,...d.stock);
+    if(d.appro)         appro.splice(0,appro.length,...d.appro);
+    if(d.installations) installations.splice(0,installations.length,...d.installations);
+    if(d.evenements)    evenements.splice(0,evenements.length,...d.evenements);
+    if(d.techniciens)   techniciens.splice(0,techniciens.length,...d.techniciens);
+    if(d.atelier)       atelier.splice(0,atelier.length,...d.atelier);
+    return true;
+  }catch(e){ return false; }
+}
+
+// ── Chargement initial ────────────────────────────────
+
+async function initData(){
+  // Charger depuis localStorage en attendant Drive
+  lsFallbackLoad();
+  recalcCounters();
+  updateBadges();
+  renderDash();
+
+  // Puis connecter Google Drive
+  await initGDrive();
+}
+
+function recalcCounters(){
+  savCtr = demandes.length>0 ? Math.max(...demandes.map(d=>parseInt(d.id.replace('SAV-',''))||0))+1 : 1;
+  insCtr = installations.length>0 ? Math.max(...installations.map(i=>parseInt(i.id.replace('INS-',''))||0))+1 : 1;
+  evtCtr = evenements.length>0 ? Math.max(...evenements.map(e=>parseInt(e.id.replace('EVT-',''))||0))+1 : 1;
+  stkCtr = stock.length>0 ? Math.max(...stock.map(s=>parseInt(s.id.replace('PIC-','').replace(/\D/g,''))||0))+1 : 1;
+  appCtr = appro.length>0 ? Math.max(...appro.map(a=>parseInt(a.id.replace('APP-',''))||0))+1 : 1;
+  atelCtr= atelier.length>0 ? Math.max(...atelier.map(a=>parseInt(a.id.replace('ATL-',''))||0))+1 : 1;
+}
+
+// ── Patch toutes les fonctions de modification ────────
+
+const _chgSav=chgSav;
+chgSav=function(id,sel){_chgSav(id,sel);scheduleSave();}
+
+const _chgAppro=chgAppro;
+chgAppro=function(idx,sel){_chgAppro(idx,sel);scheduleSave();}
+
+const _chgEvt=chgEvt;
+chgEvt=function(idx,sel){_chgEvt(idx,sel);scheduleSave();}
+
+const _editQte=editQte;
+editQte=function(idx){_editQte(idx);scheduleSave();}
+
+const _toggleMat=toggleMat;
+toggleMat=function(iIdx,mIdx,el){_toggleMat(iIdx,mIdx,el);scheduleSave();}
+
+const _toggleEvtMat=toggleEvtMat;
+toggleEvtMat=function(eIdx,mIdx,el){_toggleEvtMat(eIdx,mIdx,el);scheduleSave();}
+
+const _saveSav=saveSav;
+saveSav=function(){_saveSav();scheduleSave();}
+
+const _savePiece=savePiece;
+savePiece=function(){_savePiece();scheduleSave();}
+
+const _saveAppro=saveAppro;
+saveAppro=function(){_saveAppro();scheduleSave();}
+
+const _saveIns=saveIns;
+saveIns=function(){_saveIns();scheduleSave();}
+
+const _saveEvt=saveEvt;
+saveEvt=function(){_saveEvt();scheduleSave();}
+
+// ── INIT ──────────────────────────────────────────────
+initData();
+</script>
+</body>
+</html>
