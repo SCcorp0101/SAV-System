@@ -1238,10 +1238,12 @@ const GDRIVE_CLIENT_ID = '1021386711310-j4jq8lmpnmo9mjqme6k247br7fi99qs8.apps.go
 const GDRIVE_FILE_ID   = '152HiSiWMH1M-ymYtF1PxW4IU6Oiw8pP1';
 const GDRIVE_SCOPES    = 'https://www.googleapis.com/auth/drive.file';
 
-let gdriveReady  = false;   // true quand l'API est chargée
-let gdriveAuthed = false;   // true quand l'utilisateur est connecté
-let tokenClient  = null;
-let saveTimer    = null;
+let gdriveReady   = false;
+let gdriveAuthed  = false;
+let accessToken   = '';       // ← token stocké ici directement
+let tokenClient   = null;
+let saveTimer     = null;
+let tokenExpireAt = 0;        // timestamp expiration token
 
 // ── Indicateur visuel ─────────────────────────────────
 
@@ -1260,39 +1262,39 @@ function getConnBadge(){
 function setConnStatus(state, msg){
   const b = getConnBadge();
   if(!b) return;
-  const styles = {
-    'ok':      'color:var(--green)',
-    'saving':  'color:var(--cyan)',
-    'offline': 'color:var(--yellow)',
-    'error':   'color:var(--red)',
-    'login':   'color:var(--blue)'
-  };
-  b.style.cssText += ';' + (styles[state]||'');
-  const icons = { ok:'●', saving:'↑', offline:'○', error:'✕', login:'🔑' };
+  const styles = { ok:'color:var(--green)', saving:'color:var(--cyan)', offline:'color:var(--yellow)', error:'color:var(--red)', login:'color:var(--blue)' };
+  const icons  = { ok:'●', saving:'↑', offline:'○', error:'✕', login:'🔑' };
   b.innerHTML = `<span style="${styles[state]||''}">${icons[state]||'●'} ${msg}</span>`;
 }
 
-// ── Chargement de la bibliothèque Google Identity ─────
+// ── Chargement Google Identity Services ───────────────
 
-function loadGoogleAPIs(){
+function loadGIS(){
   return new Promise(resolve => {
-    // Charger Google Identity Services
-    const gis = document.createElement('script');
-    gis.src = 'https://accounts.google.com/gsi/client';
-    gis.onload = resolve;
-    document.head.appendChild(gis);
+    if(window.google && window.google.accounts){ resolve(); return; }
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = resolve;
+    document.head.appendChild(s);
   });
 }
 
 async function initGDrive(){
   setConnStatus('offline','Connexion...');
-  await loadGoogleAPIs();
+  await loadGIS();
 
   tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: GDRIVE_CLIENT_ID,
     scope: GDRIVE_SCOPES,
     callback: async (resp) => {
-      if(resp.error){ setConnStatus('error','Erreur auth'); return; }
+      if(resp.error || !resp.access_token){
+        setConnStatus('error','Erreur auth');
+        console.error('Auth error:', resp);
+        return;
+      }
+      // ✅ Stocker le token directement depuis la réponse
+      accessToken  = resp.access_token;
+      tokenExpireAt = Date.now() + (resp.expires_in || 3600) * 1000 - 60000;
       gdriveAuthed = true;
       setConnStatus('ok','Drive connecté');
       await loadFromDrive();
@@ -1300,8 +1302,7 @@ async function initGDrive(){
   });
 
   gdriveReady = true;
-
-  // Essayer silencieusement (si déjà connecté)
+  // Essai silencieux (si déjà autorisé dans ce navigateur)
   tokenClient.requestAccessToken({ prompt: '' });
 }
 
@@ -1310,13 +1311,35 @@ function requestGDriveAuth(){
   tokenClient.requestAccessToken({ prompt: 'consent' });
 }
 
+// Renouveler le token si proche de l'expiration
+async function ensureToken(){
+  if(!gdriveAuthed) return false;
+  if(Date.now() > tokenExpireAt){
+    // Token expiré → demander silencieusement
+    return new Promise(resolve => {
+      tokenClient.callback = async (resp) => {
+        if(resp.access_token){
+          accessToken  = resp.access_token;
+          tokenExpireAt = Date.now() + (resp.expires_in||3600)*1000 - 60000;
+          resolve(true);
+        } else { resolve(false); }
+      };
+      tokenClient.requestAccessToken({ prompt: '' });
+    });
+  }
+  return true;
+}
+
 // ── Lecture depuis Drive ──────────────────────────────
 
 async function loadFromDrive(){
   try{
+    const ok = await ensureToken();
+    if(!ok) throw new Error('Pas de token');
+
     const r = await fetch(
       `https://www.googleapis.com/drive/v3/files/${GDRIVE_FILE_ID}?alt=media`,
-      { headers: { Authorization: 'Bearer ' + gapi_token() } }
+      { headers: { Authorization: 'Bearer ' + accessToken } }
     );
     if(!r.ok) throw new Error('HTTP ' + r.status);
     const d = await r.json();
@@ -1337,31 +1360,25 @@ async function loadFromDrive(){
     setConnStatus('ok','Drive connecté');
   }catch(e){
     console.warn('Drive load error:', e);
-    setConnStatus('error','Erreur lecture');
-    // Fallback localStorage
+    setConnStatus('error','Erreur — cliquez pour reconnecter');
     const cached = lsFallbackLoad();
     recalcCounters();
     updateBadges();
     renderDash();
-    if(cached) toast('📦 Mode cache local','var(--yellow)');
+    if(cached) toast('📦 Mode cache local — cliquez ● pour reconnecter','var(--yellow)');
   }
 }
 
 // ── Sauvegarde vers Drive ─────────────────────────────
 
-function gapi_token(){
-  // Récupérer le token depuis le tokenClient (Google Identity Services)
-  return window.__gdrive_access_token || '';
-}
-
 async function saveToDrive(){
-  if(!gdriveAuthed){
-    lsFallbackSave();
-    return;
-  }
+  if(!gdriveAuthed){ lsFallbackSave(); return; }
+
+  const ok = await ensureToken();
+  if(!ok){ lsFallbackSave(); return; }
+
   setConnStatus('saving','Sauvegarde...');
   const payload = {demandes,stock,appro,installations,evenements,techniciens,atelier};
-  const body = JSON.stringify(payload, null, 2);
 
   try{
     const r = await fetch(
@@ -1369,10 +1386,10 @@ async function saveToDrive(){
       {
         method: 'PATCH',
         headers: {
-          'Authorization': 'Bearer ' + gapi_token(),
+          'Authorization': 'Bearer ' + accessToken,
           'Content-Type': 'application/json'
         },
-        body
+        body: JSON.stringify(payload, null, 2)
       }
     );
     if(!r.ok) throw new Error('HTTP ' + r.status);
@@ -1382,7 +1399,7 @@ async function saveToDrive(){
     console.warn('Drive save error:', e);
     lsFallbackSave();
     setConnStatus('error','Erreur sauvegarde');
-    toast('⚠️ Sauvegarde Drive échouée — cache local OK','var(--orange)');
+    toast('⚠️ Sauvegarde Drive échouée — données en cache local','var(--orange)');
   }
 }
 
@@ -1390,33 +1407,6 @@ function scheduleSave(){
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveToDrive, 600);
 }
-
-// ── Intercepter le token Google ───────────────────────
-// Google Identity Services appelle callback avec le token,
-// mais ne l'expose pas directement → on le capture via XMLHttpRequest
-
-const _origOpen = XMLHttpRequest.prototype.open;
-XMLHttpRequest.prototype.open = function(...args){ this._url = args[1]; return _origOpen.apply(this, args); };
-const _origSetHeader = XMLHttpRequest.prototype.setRequestHeader;
-XMLHttpRequest.prototype.setRequestHeader = function(name, value){
-  if(name === 'Authorization' && value.startsWith('Bearer ')){
-    window.__gdrive_access_token = value.slice(7);
-  }
-  return _origSetHeader.apply(this, arguments);
-};
-
-// Aussi intercepter fetch
-const _origFetch = window.fetch;
-window.fetch = function(input, init={}) {
-  if(init.headers){
-    const h = init.headers instanceof Headers ? init.headers : new Headers(init.headers);
-    const auth = h.get('Authorization');
-    if(auth && auth.startsWith('Bearer ')){
-      window.__gdrive_access_token = auth.slice(7);
-    }
-  }
-  return _origFetch.apply(this, arguments);
-};
 
 // ── Fallback localStorage ─────────────────────────────
 
